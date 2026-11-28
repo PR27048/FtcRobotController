@@ -37,11 +37,12 @@ public class newFullAuto extends OpMode {
     private final Pose point5 = poseFactory.of(56, 120, 90);
     private final Pose point5Control1 = poseFactory.of(26.7903, 114.5617, 0);
     private final Pose point6Start = poseFactory.of(56, 120, 90);
-    private final Pose point6 = poseFactory.of(46.5, 115, 90);
-    private final Pose point7Start = poseFactory.of(46.5, 115, 90);
+    private final Pose point6 = poseFactory.of(46.5, 110, 90);
+    private final Pose point7Start = poseFactory.of(46.5, 110, 90);
     private final Pose point7 = poseFactory.of(46.624, 120, 90);
     private final Pose point8Start = poseFactory.of(46.624, 120, 90);
     private final Pose point8 = poseFactory.of(56, 120, 90);
+    private final Pose point8Control1 = poseFactory.of(45.9332, 94.6294, 0);
     private final Pose point9Start = poseFactory.of(56, 120, 90);
     private final Pose point9 = poseFactory.of(10, 23.2873, 270);
     private final Pose point9Control1 = poseFactory.of(1.83, 100, 0);
@@ -101,7 +102,7 @@ public class newFullAuto extends OpMode {
     }
 
     public Path path8() {
-        return Paths.line(point8Start, point8).linear(point8Start, point8);
+        return Paths.curve(point8Start, point8Control1, point8).linear(point8Start, point8);
     }
 
     public Path path9() {
@@ -152,32 +153,41 @@ public class newFullAuto extends OpMode {
     public void loop() {
         follower.update();
 
-        utilities.SetShooterVelocity(1450);
+        utilities.SetShooterVelocity(100);
 
         switch (pathState) {
             case 1:
-                if (timer.seconds() >= 0.75) {
+                if (timer.seconds() >= 0.5) {
                     follower.follow(firstPath);
                     pathState = 2;
                 }
                 break;
 
             case 2:
+                telemetry.addLine("1");
+
                 if (!follower.isBusy()) {
+                    telemetry.addLine("2");
+
                     timer.reset();
                     utilities.SetGate(0.74);
+                    telemetry.addLine("3");
+
                     if(utilities.SlingerUp()) {
+                        telemetry.addLine("4");
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
-                        }else {
-                            utilities.Setintake(0.0, 0.0);
-                        }
+                    }else {
+                        telemetry.addLine("5");
+                        utilities.Setintake(0.0, 0.0);
+                        utilities.SetFeeder(0.0);
+                    }
                     pathState = 3;
                 }
                 break;
 
             case 3:
-                if (timer.seconds() >= 2) {
+                if (timer.seconds() >= 5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -195,7 +205,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 5:
-                if (timer.seconds() >= 1.0) {
+                if (timer.seconds() >= 0.75) {
                     follower.follow(thirdPath);
                     pathState = 6;
                 }break;
@@ -217,7 +227,7 @@ public class newFullAuto extends OpMode {
             case 8:
                 if (!follower.isBusy()) {
                     timer.reset();
-                    utilities.SetSweep(0.07);
+                    utilities.SetSweep(0.01);
                     pathState = 9;
                 }
                 break;
@@ -244,7 +254,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 11:
-                if (timer.seconds() >= 2) {
+                if (timer.seconds() >= 1.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -263,7 +273,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 13:
-                if (timer.seconds() >= 1.0) {
+                if (timer.seconds() >= 0.75) {
                     follower.follow(seventhPath);
                     pathState = 14;
                 }
@@ -287,7 +297,7 @@ public class newFullAuto extends OpMode {
             case 16:
                 if (!follower.isBusy()) {
                     timer.reset();
-                    utilities.SetSweep(0.07);
+                    utilities.SetSweep(0.01);
                     pathState = 17;
                 }
                 break;
@@ -307,7 +317,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 18:
-                if (timer.seconds() >= 2) {
+                if (timer.seconds() >= 1.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -360,7 +370,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 24:
-                if (timer.seconds() >= 2) {
+                if (timer.seconds() >= 1.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
