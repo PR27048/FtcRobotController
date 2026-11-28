@@ -12,6 +12,7 @@ public class TeleopEnhanced extends OpMode {
 
     private boolean initprevup = false;
     private boolean initprevdown = false;
+    private boolean slingerReachedForShot = false;
     double Velocity;
     boolean Undertempo;
 
@@ -72,6 +73,7 @@ public class TeleopEnhanced extends OpMode {
     public void start() {
         utils.SetShooterVelocity(1450); // Turret power
     }
+
     @Override
     public void loop() {
         // Update Pinpoint odometry & relative tag tracking once per loop
@@ -101,22 +103,15 @@ public class TeleopEnhanced extends OpMode {
             utils.SetShooterVelocity(Velocity); // Turret power
         }
 
-        if (gamepad1.right_bumper || gamepad2.right_bumper) {
-            utils.SetSweep(0.92);
-            utils.Setintake(0.7, 0.36);
-        } else {
-            utils.SetSweep(0.07);
-        }
-
-        if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) { // intake
-            utils.Setintake(0.7, 0.36);
-        } else if (gamepad1.left_bumper || gamepad2.right_trigger > 0.1) {
-            utils.Setintake(-0.5, -0.5);
-        } else if (gamepad1.right_trigger > 0.1) { // outtake / auto-align
+        if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
             AlignToHive();
             utils.SetGate(0.74);
 
-            if (utils.SlingerUp() && (utils.IsAligned() || gamepad1.left_trigger > 0.1)) {
+            if (utils.SlingerUp()) {
+                slingerReachedForShot = true;
+            }
+
+            if (slingerReachedForShot && utils.IsAligned()) {
                 utils.Setintake(0.7, 0.36); // shooting speed adjust
                 utils.SetFeeder(1.0);
             } else {
@@ -124,9 +119,29 @@ public class TeleopEnhanced extends OpMode {
                 utils.SetFeeder(0.0);
             }
         } else {
-            utils.Setintake(0.0, 0.0);
-            utils.SetFeeder(0.0);
-            utils.SetGate(0.035);
+            slingerReachedForShot = false;
+
+            if (gamepad1.right_bumper || gamepad2.right_bumper) {
+                utils.SetSweep(0.92);
+                utils.Setintake(0.7, 0.36);
+                utils.SetFeeder(0.0);
+                utils.SetGate(0.035);
+            } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) { // intake
+                utils.Setintake(0.7, 0.36);
+                utils.SetFeeder(0.0);
+                utils.SetGate(0.035);
+                utils.SetSweep(0.07);
+            } else if (gamepad1.left_bumper || gamepad2.right_trigger > 0.1) {
+                utils.Setintake(-0.5, -0.5);
+                utils.SetFeeder(0.0);
+                utils.SetGate(0.035);
+                utils.SetSweep(0.07);
+            } else {
+                utils.Setintake(0.0, 0.0);
+                utils.SetFeeder(0.0);
+                utils.SetGate(0.035);
+                utils.SetSweep(0.07);
+            }
         }
 
         utils.drive(forward, strafe, rotate, speed);

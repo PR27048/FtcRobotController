@@ -10,49 +10,27 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
-
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-
 import java.util.List;
 
 /*
- * Red alliance from the bottom start.
- * Paths 1-5 and the hive-standing branch: red-autofullpath-HiveChk.pp.json
- * Hive-tipped branch (paths 6-11):         red-autofullpath-HiveChkiftip.pp
+ * Red alliance from the bottom start. Coordinates are exactly as in the visualizer files:
+ *   path1 - path9:        red-autofullpath-HiveChk.pp.json
+ *   tipPath6 - tipPath7:  red-autofullpath-HiveChkiftip.pp
+ *   tipPath8 - tipPath11: RedPartialTest point5 - point8 (throw lane, throw spot, back off, park)
+ * Heading is the intake (front) direction. The start heading is 270 to match path1
+ * (the file's start says 90, which makes Pedro drive the whole field mirrored).
  *
- * Heading is the intake (front) direction. At 270 the intake faces the bottom wall and the
- * shooter (back) faces the hive. At 180 the intake faces the left wall. At 90 the intake faces
- * the top wall and the shooter faces the hive. Robot is 17.5 in long (intake to shooter) x 17 in wide.
- *
- *  1. Throw preloaded pollen from the start pose
- *  2. path1 - back off the wall
- *  3. path2 - strafe to the bottom-left corner
- *  4. path3 - drive into the pollen with intake running, grab pollen
- *  5. Wait 1.5 s (intake still running) so a hive that is tipping has time to finish
- *  6. path4 - back off the bottom wall a little
- *  7. path5 - drive back to the throw spot (shooter spins up)
- *  8. Camera check at the throw spot:
- *       hive visible (standing) -> throw, then
- *         path6 - turn to 180 and line up with the Red Alliance flower on the left wall
- *         path7 - drive into the flower with intake running, grab more pollen
- *       hive not visible (tipped) -> keep the pollen and go to the other side of the hive:
- *         path6 - turn to 90 on the way to the left of the hive
- *         path7 - drive up the left side of the hive
- *         path8 - cross over the top of the hive
- *         path9 - drive up to the other side throw spot and throw
- *         path10 - back off the top wall
- *         path11 - park
- *
- * Changes from the visualizer files:
- *  - start heading 270 (it said 90, but path1 already used 270) and y 8.75 so a 17.5 in robot
- *    is touching, not inside, the wall
- *  - path3 and path4 x match path2 so the robot drives straight in and out of the corner
- *  - throw spot y 11.0 (was 9.87): with the path4 back off the drive to it stays ~2.3 in off the wall
- *  - flower grab (path7, standing) y matches the line up so the drive in is straight; heading kept
- *    at 180 so the intake faces the flower
- *  - other side throw spot (59.9, 130.08) instead of (59.56, 132.5): 132.5 puts the front of the
- *    robot 0.25 in from the top wall. 130.08 is 2.7 in from the wall and 1.4 in from the top flower.
- *    path8 and path10 use the same x so path9 and path10 are straight.
+ *  1. Throw preloaded pollen
+ *  2. path1 - path3: back off, strafe to the corner, drive into the pollen (intake on)
+ *  3. Wait 1.5 s so a hive that is tipping has time to finish
+ *  4. path4 - path5: back off the wall, drive to the throw spot
+ *  5. Camera check:
+ *       hive standing: throw, path6 - path9 (flower grab), then tipPath6 - tipPath11
+ *       hive tipped:   keep the pollen, tipPath6 - tipPath11
+ *     tipPath9 is the other side throw spot, tipPath11 is park.
+ *     The other side throw uses the same throw code as RedPartialTest (1450, gate 0.74, 3 s feed).
+ *     The first two throws use the shared AutoUtilities throw.
  */
 @Autonomous(name = "RedAutoHiveChk")
 public class RedAutoHiveChk extends OpMode {
@@ -61,71 +39,53 @@ public class RedAutoHiveChk extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(57.28, 8.75, 270);
-    private final Pose backOffStart = poseFactory.of(57.28, 14.98, 270);
-    private final Pose cornerLineUp = poseFactory.of(9.67, 15.09, 270);
-    private final Pose cornerGrab = poseFactory.of(9.67, 9.76, 270);
-    private final Pose cornerBackOff = poseFactory.of(9.67, 11.44, 270);
-    private final Pose throwSpot = poseFactory.of(57.4, 11.0, 270);
+    // red-autofullpath-HiveChk.pp.json
+    private final Pose start = poseFactory.of(57.2822, 7.8168, 270);
+    private final Pose path1 = poseFactory.of(57.2801, 14.9771, 270);
+    private final Pose path2 = poseFactory.of(9.6687, 15.0855, 270);
+    private final Pose path3 = poseFactory.of(9.4568, 9.7650, 270);
+    private final Pose path4 = poseFactory.of(9.8439, 11.4409, 270);
+    private final Pose path5 = poseFactory.of(57.3992, 9.8682, 270);
+    private final Pose path6 = poseFactory.of(20.8259, 46.6824, 180);
+    private final Pose path7 = poseFactory.of(13.8742, 46.6210, 180);
+    private final Pose path8 = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose path9 = poseFactory.of(21.6820, 48.1488, 90);
 
-    // Hive standing
-    private final Pose flowerLineUp = poseFactory.of(20.83, 46.68, 180);
-    private final Pose flowerGrab = poseFactory.of(13.87, 46.68, 180);
+    // red-autofullpath-HiveChkiftip.pp
+    private final Pose tipPath6 = poseFactory.of(20.8259, 46.6824, 90);
+    private final Pose tipPath7 = poseFactory.of(36.9734, 115.0413, 90);
 
-    // Hive tipped
-    private final Pose leftOfHive = poseFactory.of(20.83, 46.68, 90);
-    private final Pose leftSideTop = poseFactory.of(36.97, 115.04, 90);
-    private final Pose topLane = poseFactory.of(59.9, 115.0, 90);
-    private final Pose otherSideThrow = poseFactory.of(59.9, 130.08, 90);
-    private final Pose parkBackOff = poseFactory.of(59.9, 120.64, 90);
-    private final Pose park = poseFactory.of(14.27, 119.14, 90);
+    // Other side throw and park, same points as RedPartialTest (point5 - point8)
+    private final Pose tipPath8 = poseFactory.of(59.4142, 125.7162, 90);   // throw lane   (RedPartialTest point5)
+    private final Pose tipPath9 = poseFactory.of(59.4241, 131.968, 90);    // throw spot   (RedPartialTest point6)
+    private final Pose tipPath10 = poseFactory.of(59.0436, 125.6053, 90);  // back off     (RedPartialTest point7)
+    private final Pose tipPath11 = poseFactory.of(12.5462, 118.3882, 90);  // park         (RedPartialTest point8)
 
     // Tune values
     private static final int RED_PIPELINE = 2;
     private static final double FALLBACK_VELOCITY = 1450;  // used when the Limelight can't see the hive
     private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
-    private static final double FLOWER_DWELL = 1.0;        // seconds at the flower with intake running
+    private static final double FLOWER_DWELL = 0.75;       // seconds at the flower with intake running
     private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
-    private static final double LEAVE_FOR_PARK = 25.0;     // other side throw ends by this so park finishes by ~28 s
+    private static final double PATH_TIMEOUT = 3.0;        // seconds max per path, then move on
 
-    // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
-    // isBusy() never goes false, so move on after this instead of getting stuck.
-    private static final double BACK_OFF_TIMEOUT = 1.5;
-    private static final double CORNER_LINE_UP_TIMEOUT = 3.0;
-    private static final double CORNER_GRAB_TIMEOUT = 1.5;
-    private static final double CORNER_BACK_OFF_TIMEOUT = 1.0;
-    private static final double THROW_SPOT_TIMEOUT = 3.0;
-    private static final double FLOWER_LINE_UP_TIMEOUT = 3.0;
-    private static final double FLOWER_GRAB_TIMEOUT = 2.0;
-    private static final double LEFT_OF_HIVE_TIMEOUT = 3.0;
-    private static final double LEFT_SIDE_TOP_TIMEOUT = 3.0;
-    private static final double TOP_LANE_TIMEOUT = 2.0;
-    private static final double OTHER_SIDE_TIMEOUT = 2.0;
-    private static final double PARK_BACK_OFF_TIMEOUT = 1.5;
-    private static final double PARK_TIMEOUT = 3.0;
+    // Other side throw, same values as RedPartialTest
+    private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
+    private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
+
+    // Time guards, seconds since start
+    private static final double SKIP_OTHER_SIDE_AFTER = 21.0; // hive standing: later than this after the flower, go park
+    private static final double LEAVE_FOR_PARK = 26.5;        // other side throw stops at this so the robot can park
 
     private Follower follower;
     private final ElapsedTime timer = new ElapsedTime();
     private final ElapsedTime pathTimer = new ElapsedTime();
     private final ElapsedTime autoTimer = new ElapsedTime();
-    private double pathTimeout = 0;
-
-    private Path startToBackOff;
-    private Path backOffToCornerLineUp;
-    private Path cornerLineUpToGrab;
-    private Path cornerGrabToBackOff;
-    private Path cornerBackOffToThrowSpot;
-    private Path throwSpotToFlowerLineUp;
-    private Path flowerLineUpToGrab;
-    private Path throwSpotToLeftOfHive;
-    private Path leftOfHiveToLeftSideTop;
-    private Path leftSideTopToTopLane;
-    private Path topLaneToOtherSideThrow;
-    private Path otherSideThrowToParkBackOff;
-    private Path parkBackOffToPark;
+    private final ElapsedTime shotTimer = new ElapsedTime();
 
     private int pathState = 0;
     private boolean hiveTipped = false;
+    private boolean feeding = false;
 
     private List<LynxModule> allHubs;
 
@@ -133,19 +93,57 @@ public class RedAutoHiveChk extends OpMode {
         return Paths.line(from, to).linear(from, to);
     }
 
-    private void followPath(Path path, double timeout) {
-        follower.follow(path);
-        pathTimeout = timeout;
+    private void followPath(Pose from, Pose to) {
+        follower.follow(line(from, to));
         pathTimer.reset();
     }
 
+    // Path finished, or it took too long (blocked by a wall or pollen)
     private boolean pathDone() {
-        return !follower.isBusy() || pathTimer.seconds() >= pathTimeout;
+        return !follower.isBusy() || pathTimer.seconds() >= PATH_TIMEOUT;
     }
 
-    // Hive tag visible = hive standing. No tag after CAMERA_CHECK_TIME = hive is down (tipped)
-    private boolean hiveVisible() {
-        return utilities.HiveUp();
+    // ---------- other side throw, same as RedPartialTest ----------
+
+    private void beginShot() {
+        feeding = false;
+        shotTimer.reset();
+    }
+
+    // Call every loop while shooting, returns true once all pollen has been thrown
+    private boolean updateShot() {
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+        utilities.SetGate(0.74);
+
+        if (!feeding) {
+            if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
+                feeding = true;
+                shotTimer.reset();
+            }
+            return false;
+        }
+
+        // Only feed when the slinger is up and the shooter is at speed
+        if (utilities.SlingerUp() && utilities.isTurretAtSpeed(FALLBACK_VELOCITY)) {
+            utilities.Setintake(0.7, 0.4); // slower transfer spaces the pollen out
+            utilities.SetFeeder(1.0);
+        } else {
+            utilities.Setintake(0.0, 0.0);
+            utilities.SetFeeder(0.0);
+        }
+
+        if (shotTimer.seconds() >= FEED_TIME) {
+            stopShooting();
+            return true;
+        }
+        return false;
+    }
+
+    private void stopShooting() {
+        utilities.Setintake(0.0, 0.0);
+        utilities.SetFeeder(0.0);
+        utilities.SetGate(0.07);
+        utilities.SetShooterVelocity(0);
     }
 
     @Override
@@ -173,20 +171,6 @@ public class RedAutoHiveChk extends OpMode {
         for (LynxModule hub : allHubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
-
-        startToBackOff = line(start, backOffStart);
-        backOffToCornerLineUp = line(backOffStart, cornerLineUp);
-        cornerLineUpToGrab = line(cornerLineUp, cornerGrab);
-        cornerGrabToBackOff = line(cornerGrab, cornerBackOff);
-        cornerBackOffToThrowSpot = line(cornerBackOff, throwSpot);
-        throwSpotToFlowerLineUp = line(throwSpot, flowerLineUp);
-        flowerLineUpToGrab = line(flowerLineUp, flowerGrab);
-        throwSpotToLeftOfHive = line(throwSpot, leftOfHive);
-        leftOfHiveToLeftSideTop = line(leftOfHive, leftSideTop);
-        leftSideTopToTopLane = line(leftSideTop, topLane);
-        topLaneToOtherSideThrow = line(topLane, otherSideThrow);
-        otherSideThrowToParkBackOff = line(otherSideThrow, parkBackOff);
-        parkBackOffToPark = line(parkBackOff, park);
     }
 
     @Override
@@ -207,24 +191,24 @@ public class RedAutoHiveChk extends OpMode {
         follower.update();
 
         switch (pathState) {
-            case 1: // throw preloaded pollen from the start pose
+            case 1: // throw preloaded pollen
                 if (utilities.UpdateShot()) {
-                    followPath(startToBackOff, BACK_OFF_TIMEOUT);
+                    followPath(start, path1);
                     pathState = 2;
                 }
                 break;
 
-            case 2: // backed off the wall, strafe to the corner
+            case 2:
                 if (pathDone()) {
-                    followPath(backOffToCornerLineUp, CORNER_LINE_UP_TIMEOUT);
+                    followPath(path1, path2);
                     pathState = 3;
                 }
                 break;
 
-            case 3: // lined up in the corner, drive into the pollen with intake on
+            case 3: // drive into the corner pollen with intake on
                 if (pathDone()) {
                     utilities.Setintake(0.7, 0.5);
-                    followPath(cornerLineUpToGrab, CORNER_GRAB_TIMEOUT);
+                    followPath(path2, path3);
                     pathState = 4;
                 }
                 break;
@@ -236,18 +220,18 @@ public class RedAutoHiveChk extends OpMode {
                 }
                 break;
 
-            case 5: // wait in the corner so a tipping hive has settled, intake keeps grabbing
+            case 5: // wait so a tipping hive has settled, intake keeps grabbing
                 if (timer.seconds() >= CORNER_WAIT) {
-                    followPath(cornerGrabToBackOff, CORNER_BACK_OFF_TIMEOUT);
+                    followPath(path3, path4);
                     pathState = 6;
                 }
                 break;
 
-            case 6: // off the wall, drive back to the throw spot
+            case 6: // drive to the throw spot, shooter spins up on the way
                 if (pathDone()) {
                     utilities.Setintake(0.0, 0.0);
-                    utilities.SetShooterVelocity(FALLBACK_VELOCITY); // spin up early to save time
-                    followPath(cornerBackOffToThrowSpot, THROW_SPOT_TIMEOUT);
+                    utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+                    followPath(path4, path5);
                     pathState = 7;
                 }
                 break;
@@ -259,32 +243,32 @@ public class RedAutoHiveChk extends OpMode {
                 }
                 break;
 
-            case 8: // camera check: throw here if the hive is standing, otherwise go to the other side
-                if (hiveVisible()) {
+            case 8: // camera check: hive standing -> throw here, hive tipped -> go to the other side
+                if (utilities.HiveUp()) {
                     hiveTipped = false;
                     utilities.BeginShot(FALLBACK_VELOCITY);
                     pathState = 9;
                 } else if (timer.seconds() >= CAMERA_CHECK_TIME) {
                     hiveTipped = true;
-                    utilities.StopShooting(); // keep the pollen, save battery on the long drive
-                    followPath(throwSpotToLeftOfHive, LEFT_OF_HIVE_TIMEOUT);
-                    pathState = 14;
+                    utilities.StopShooting(); // keep the pollen
+                    followPath(path5, tipPath6);
+                    pathState = 15;
                 }
                 break;
 
-            // ---------- hive standing ----------
+            // ---------- hive standing: throw, then grab from the flower ----------
 
-            case 9: // throw grabbed pollen, then head to the flower
+            case 9:
                 if (utilities.UpdateShot()) {
-                    followPath(throwSpotToFlowerLineUp, FLOWER_LINE_UP_TIMEOUT);
+                    followPath(path5, path6);
                     pathState = 10;
                 }
                 break;
 
-            case 10: // lined up with the flower, drive into it with intake on
+            case 10: // drive into the flower with intake on
                 if (pathDone()) {
                     utilities.Setintake(0.7, 0.5);
-                    followPath(flowerLineUpToGrab, FLOWER_GRAB_TIMEOUT);
+                    followPath(path6, path7);
                     pathState = 11;
                 }
                 break;
@@ -296,66 +280,86 @@ public class RedAutoHiveChk extends OpMode {
                 }
                 break;
 
-            case 12: // let the intake finish grabbing, then stop holding the pollen
+            case 12: // let the intake finish grabbing, then back out
                 if (timer.seconds() >= FLOWER_DWELL) {
-                    utilities.Setintake(0.0, 0.0);
+                    followPath(path7, path8);
                     pathState = 13;
                 }
                 break;
 
-            case 13: // done
-                break;
-
-            // ---------- hive tipped ----------
-
-            case 14: // turned to 90 left of the hive, drive up the left side
+            case 13: // turn to 90
                 if (pathDone()) {
-                    followPath(leftOfHiveToLeftSideTop, LEFT_SIDE_TOP_TIMEOUT);
-                    pathState = 15;
+                    utilities.Setintake(0.0, 0.0);
+                    followPath(path8, path9);
+                    pathState = 14;
                 }
                 break;
 
-            case 15: // above the hive, cross over to the throw lane, shooter spins up
+            case 14: // other side if there is time, otherwise straight to park
                 if (pathDone()) {
-                    utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-                    followPath(leftSideTopToTopLane, TOP_LANE_TIMEOUT);
+                    if (autoTimer.seconds() >= SKIP_OTHER_SIDE_AFTER) {
+                        followPath(path9, tipPath11);
+                        pathState = 21;
+                    } else {
+                        followPath(path9, tipPath6);
+                        pathState = 15;
+                    }
+                }
+                break;
+
+            // ---------- both: other side of the hive (tipPath6 - tipPath11) ----------
+
+            case 15: // up the left side of the hive
+                if (pathDone()) {
+                    followPath(tipPath6, tipPath7);
                     pathState = 16;
                 }
                 break;
 
-            case 16: // drive up to the other side throw spot
+            case 16: // over to the throw lane above the hive, shooter spins up
                 if (pathDone()) {
-                    followPath(topLaneToOtherSideThrow, OTHER_SIDE_TIMEOUT);
+                    utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+                    followPath(tipPath7, tipPath8);
                     pathState = 17;
                 }
                 break;
 
-            case 17: // only start the throw once the robot has stopped
+            case 17: // up to the other side throw spot
                 if (pathDone()) {
-                    utilities.BeginShot(FALLBACK_VELOCITY);
+                    followPath(tipPath8, tipPath9);
                     pathState = 18;
                 }
                 break;
 
-            case 18: // throw from the other side, cut short if it's time to park
-                if (utilities.UpdateShot() || autoTimer.seconds() >= LEAVE_FOR_PARK) {
-                    utilities.StopShooting();
-                    followPath(otherSideThrowToParkBackOff, PARK_BACK_OFF_TIMEOUT);
+            case 18: // only start the throw once the robot has stopped at the throw spot
+                if (pathDone()) {
+                    beginShot();
                     pathState = 19;
                 }
                 break;
 
-            case 19: // backed off the top wall, go park
-                if (pathDone()) {
-                    followPath(parkBackOffToPark, PARK_TIMEOUT);
+            case 19: // throw (RedPartialTest throw code), stop early if it's time to park
+                if (updateShot() || autoTimer.seconds() >= LEAVE_FOR_PARK) {
+                    stopShooting();
+                    followPath(tipPath9, tipPath10);
                     pathState = 20;
                 }
                 break;
 
             case 20: // park
                 if (pathDone()) {
-                    pathState = 13;
+                    followPath(tipPath10, tipPath11);
+                    pathState = 21;
                 }
+                break;
+
+            case 21:
+                if (pathDone()) {
+                    pathState = 22;
+                }
+                break;
+
+            case 22: // done
                 break;
         }
 
@@ -363,11 +367,7 @@ public class RedAutoHiveChk extends OpMode {
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
         telemetry.addData("Hive tipped", hiveTipped);
-        telemetry.addData("Commanded Velocity", utilities.GetShotVelocity());
-        telemetry.addData("Shooter1 Velocity", utilities.getTurretVelocity());
-        telemetry.addData("Shooter2 Velocity", utilities.getShooter2Velocity());
         telemetry.addData("Pollen Thrown", utilities.GetShotCount());
-        telemetry.addData("Slinger Up", utilities.SlingerUp());
         telemetry.addData("Auto Time", autoTimer.seconds());
         telemetry.update();
     }

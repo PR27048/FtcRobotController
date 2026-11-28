@@ -35,7 +35,7 @@ import java.util.List;
  * 10. path8 - park
  */
 @Autonomous(name = "BluePartialTest")
-public class BluePartialTest extends OpMode {
+public class BluePartialFarOnly extends OpMode {
 
   //  private final Utilities utilities = new Utilities();
     private final AutoUtilities utilities = new AutoUtilities();

@@ -31,7 +31,7 @@ import java.util.List;
  * 10. path8 - park
  */
 @Autonomous(name = "RedPartialTest")
-public class RedPartialTest extends OpMode {
+public class RedPartialFarOnly extends OpMode {
 
     //  private final Utilities utilities = new Utilities();
     private final AutoUtilities utilities = new AutoUtilities();
@@ -42,14 +42,14 @@ public class RedPartialTest extends OpMode {
     private final Pose point2Start = poseFactory.of(59.8691, 124.2533, 90);
     private final Pose point2 = poseFactory.of(47.9312, 114.0549, 90);
     private final Pose point3Start = poseFactory.of(47.9312, 114.0549, 90);
-    private final Pose point3 = poseFactory.of(47.1921, 128.329, 90);
-    private final Pose point4Start = poseFactory.of(47.1921, 128.329, 90);
+    private final Pose point3 = poseFactory.of(47.1921, 128.7, 90); //128.329
+    private final Pose point4Start = poseFactory.of(47.1921, 128.7, 90);
     private final Pose point4 = poseFactory.of(47.4653, 119.9219, 90);
     private final Pose point5Start = poseFactory.of(47.4653, 119.9219, 90);
     private final Pose point5 = poseFactory.of(59.4142, 125.7162, 90);
     private final Pose point6Start = poseFactory.of(59.4142, 125.7162, 90);
-    private final Pose point6 = poseFactory.of(59.4241, 131.968, 90);
-    private final Pose point7Start = poseFactory.of(59.4241, 131.968, 90);
+    private final Pose point6 = poseFactory.of(59.4241, 133, 90); //131.968
+    private final Pose point7Start = poseFactory.of(59.4241, 133, 90);
     private final Pose point7 = poseFactory.of(59.0436, 125.6053, 90);
     private final Pose point8Start = poseFactory.of(59.0436, 125.6053, 90);
     private final Pose point8 = poseFactory.of(12.5462, 118.3882, 90);
@@ -273,6 +273,7 @@ public class RedPartialTest extends OpMode {
             case 3: // lined up under the pollen, drive up to the wall with intake on
                 if (pathDone()) {
                     utilities.Setintake(0.7, 0.4);
+                    //utilities.SetSweep(0.85);
                     followPath(thirdPath, PATH3_TIMEOUT);
                     pathState = 4;
                 }
