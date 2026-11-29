@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
 @TeleOp
+
 public class TeleopEnhanced extends OpMode {
     double forward, strafe, rotate, speed;
     double kP = 0.026; // autotracking tune value
@@ -105,7 +106,7 @@ public class TeleopEnhanced extends OpMode {
 
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
             AlignToHive();
-            utils.SetGate(0.74);
+            utils.SetGate(0.79);
 
             if (utils.SlingerUp()) {
                 slingerReachedForShot = true;
