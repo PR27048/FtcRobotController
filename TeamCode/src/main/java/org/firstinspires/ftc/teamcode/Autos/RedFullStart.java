@@ -41,7 +41,7 @@ import java.util.List;
  *         path10 - park
  *         (straight from path5 to park would hit the bottom corner of the hive)
  */
-@Autonomous(name = "RedPartialStartPos")
+@Autonomous(name = "RedFullStart")
 public class RedFullStart extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();

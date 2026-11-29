@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
 @TeleOp
-
 public class TeleopEnhanced extends OpMode {
     double forward, strafe, rotate, speed;
     double kP = 0.026; // autotracking tune value

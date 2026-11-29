@@ -34,7 +34,7 @@ import java.util.List;
  *  9. path7 - back off the wall
  * 10. path8 - park
  */
-@Autonomous(name = "BluePartialTest")
+@Autonomous(name = "BluePartialFarOnly")
 public class BluePartialFarOnly extends OpMode {
 
   //  private final Utilities utilities = new Utilities();

@@ -121,9 +121,11 @@ public class Utilities {
     }
 
     public boolean SlingerUp() {
-        if(FireReady.isPressed()) {
+/*        if(FireReady.isPressed()) {
             return true;
         } else {return false;}
+*/
+        return FireReady.isPressed();
     }
 
     public boolean HiveUp() {

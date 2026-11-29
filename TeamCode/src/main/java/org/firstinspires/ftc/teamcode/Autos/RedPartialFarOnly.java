@@ -30,7 +30,7 @@ import java.util.List;
  *  9. path7 - back off the wall
  * 10. path8 - park
  */
-@Autonomous(name = "RedPartialTest")
+@Autonomous(name = "RedPartialFarOnly")
 public class RedPartialFarOnly extends OpMode {
 
     //  private final Utilities utilities = new Utilities();
