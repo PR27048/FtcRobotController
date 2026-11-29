@@ -61,24 +61,31 @@ public class RedFullStart extends OpMode {
     private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
     private final Pose point6 = poseFactory.of(20.8259, 46.6824, 180);
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 46.6824, 180);
-    private final Pose point7 = poseFactory.of(11.8742, 46.6210, 180); //x = 13.8742 to see if it stops ramming to flower
-    private final Pose point8Start = poseFactory.of(11.8742, 46.6210, 180); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
+    private final Pose point7 = poseFactory.of(14.99, 44.6210, 181); //x = 13.8742 to see if it stops ramming to flower
+    private final Pose point8Start = poseFactory.of(14.99, 44.6210, 181); //x= 13.8742
+    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
     //case 14 - moving away from flower
     private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
     private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+
     //case 15 - on the other side to throw
     private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
     private final Pose point10 = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
     private final Pose point11Start = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
-    private final Pose point11 = poseFactory.of(60.4142, 125.7162, 90);
-    private final Pose point12Start = poseFactory.of(60.4142, 125.7162, 90);
-    private final Pose point12 = poseFactory.of(60.4241, 129, 90); //throw spot y=133
-    private final Pose point13Start = poseFactory.of(60.4241, 129, 90); //y=133 x=59
-    private final Pose point13 = poseFactory.of(60.0436, 125.6053, 90);//x=59
-    private final Pose point14Start = poseFactory.of(60.0436, 125.6053, 90);
-    private final Pose point14 = poseFactory.of(12.5462, 118.3882, 90);
+    private final Pose point11 = poseFactory.of(59.4142, 125.9, 90);
+    private final Pose point12Start = poseFactory.of(59.4142, 125.9, 90);
+    private final Pose point12 = poseFactory.of(59.4241, 129, 90); //throw spot y=133
+    private final Pose point13Start = poseFactory.of(59.4241, 129, 90); //y=133 x=59
+    private final Pose point13 = poseFactory.of(61.0436, 115.6053, 90);//x=59
+    private final Pose point14Start = poseFactory.of(61.0436, 115.6053, 90);
+    private final Pose point14 = poseFactory.of(12.5462, 115.3882, 90);
+//go park after flower
+private final Pose point30Start = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point30 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    //case 15 - park
+    private final Pose point31Start = poseFactory.of(21.6820, 48.1488, 180);
+    private final Pose point31 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
 
     // Tune values
     private static final int RED_PIPELINE = 2;
@@ -119,7 +126,7 @@ public class RedFullStart extends OpMode {
     private Path seventhPath;
     private Path eighthPath;
     private Path ninthPath;
-    private Path tenthPath, elevenPath,twelvePath,thirteenPath,forteenPath;
+    private Path tenthPath, elevenPath,twelvePath,thirteenPath,forteenPath,thirtyPath,thirtyonePath;
     private Path tippedToPoint9Path;
 
     private int pathState = 0;
@@ -173,7 +180,8 @@ public class RedFullStart extends OpMode {
     public Path tippedToPoint9() {
         return Paths.line(point5, point9).linear(point5, point9);
     }
-
+    public Path path30() {return Paths.line(point30Start, point30).linear(point30Start, point30); }
+    public Path path31() {return Paths.line(point31Start, point31).linear(point31Start, point31); }
     private void followPath(Path path, double timeout) {
         follower.follow(path);
         pathTimeout = timeout;
@@ -268,6 +276,8 @@ public class RedFullStart extends OpMode {
         thirteenPath = path13();
         forteenPath = path14();
         tippedToPoint9Path = tippedToPoint9();
+        thirtyPath = path30();
+        thirtyonePath = path31();
     }
 
     @Override
@@ -395,12 +405,28 @@ public class RedFullStart extends OpMode {
             case 14: // hold for 1.5 s while the sweep moves, then turn to 90
                 if (timer.seconds() >= SWEEP_WAIT) {
                     utilities.Setintake(0.0, 0.0);
-                    followPath(ninthPath, PATH9_TIMEOUT);
-                    pathState = 15;
+                    followPath(thirtyPath, PATH9_TIMEOUT);
+                    pathState = 30;
+                }
+                break;
+            case 30: //  go park
+                if (pathDone()) {
+                    followPath(thirtyonePath, PATH10_TIMEOUT);
+                    pathState = 31;
                 }
                 break;
 
-            // ---------- Other side to throw ----------
+            case 31: // park
+                if (pathDone()) {
+                    stopShooting();
+                    pathState = 32;
+                }
+                break;
+
+            case 32:
+                break;
+
+            // ---------- if hive tipped then go to Other side to throw ----------
 
             case 15: // at the path9 point, go park
                 if (pathDone()) {

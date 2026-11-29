@@ -59,12 +59,12 @@ public class RedPartialStartOnly extends OpMode {
     //case 9
     private final Pose point5 = poseFactory.of(57.3992, 9.8682, 270);
     private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
-    private final Pose point6 = poseFactory.of(20.8259, 46.6824, 180);
+    private final Pose point6 = poseFactory.of(20.8259, 44.6824, 180); //46.6824
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 46.6824, 180);
-    private final Pose point7 = poseFactory.of(11.8742, 46.6210, 180); //x = 13.8742 to see if it stops ramming to flower
-    private final Pose point8Start = poseFactory.of(11.8742, 46.6210, 180); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
+    private final Pose point7 = poseFactory.of(14.85, 44.6210, 182); //x = 13.8742 to see if it stops ramming to flower
+    private final Pose point8Start = poseFactory.of(14.85, 44.6210, 182); //x= 13.8742
+    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
     //case 14 - moving away from flower
     private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
     private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below

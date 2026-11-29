@@ -42,8 +42,8 @@ public class RedPartialFarOnly extends OpMode {
     private final Pose point2Start = poseFactory.of(59.8691, 124.2533, 90);
     private final Pose point2 = poseFactory.of(47.9312, 114.0549, 90);
     private final Pose point3Start = poseFactory.of(47.9312, 114.0549, 90);
-    private final Pose point3 = poseFactory.of(47.1921, 128.7, 90); //128.329
-    private final Pose point4Start = poseFactory.of(47.1921, 128.7, 90);
+    private final Pose point3 = poseFactory.of(47.1921, 128.7, 91); //changed angle
+    private final Pose point4Start = poseFactory.of(47.1921, 128.7, 91);
     private final Pose point4 = poseFactory.of(47.4653, 119.9219, 90);
     private final Pose point5Start = poseFactory.of(47.4653, 119.9219, 90);
     private final Pose point5 = poseFactory.of(59.4142, 125.7162, 90);
