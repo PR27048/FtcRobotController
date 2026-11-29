@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -29,6 +30,7 @@ import java.util.List;
  *       hive tipped:   keep the pollen, tipPath6 - tipPath11
  *     tipPath9 is the other side throw spot, tipPath11 is park.
  */
+@Disabled
 @Autonomous(name = "RedAutoHiveChkUpd")
 public class RedAutoHiveChkUpd extends OpMode {
 

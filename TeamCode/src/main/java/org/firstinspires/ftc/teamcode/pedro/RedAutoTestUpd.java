@@ -8,6 +8,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -48,6 +49,7 @@ import java.util.List;
  *  - back off + side step pairs merged into single diagonals (checked against the flower)
  *  - park back off shortened to y 124
  */
+@Disabled
 @Autonomous(name = "RedAutoTestUpd")
 public class RedAutoTestUpd extends OpMode {
 

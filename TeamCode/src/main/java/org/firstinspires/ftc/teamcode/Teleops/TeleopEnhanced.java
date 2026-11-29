@@ -111,7 +111,7 @@ public class TeleopEnhanced extends OpMode {
                 slingerReachedForShot = true;
             }
 
-            if (slingerReachedForShot && utils.IsAligned()) {
+            if (slingerReachedForShot && (utils.IsAligned() || gamepad1.left_trigger > 0.1) ) {
                 utils.Setintake(0.7, 0.36); // shooting speed adjust
                 utils.SetFeeder(1.0);
             } else {

@@ -52,10 +52,10 @@ public class RedPartialStartOnly extends OpMode {
     private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
     private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
     private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3 = poseFactory.of(9.4568, 9.7650, 270);
-    private final Pose point4Start = poseFactory.of(9.4568, 9.7650, 270);
-    private final Pose point4 = poseFactory.of(9.8439, 11.4409, 270);
-    private final Pose point5Start = poseFactory.of(9.8439, 11.4409, 270);
+    private final Pose point3 = poseFactory.of(8.9, 8.9, 270); //x=9.4 y=9.5
+    private final Pose point4Start = poseFactory.of(8.9, 8.9, 270); //y=9.7650
+    private final Pose point4 = poseFactory.of(9.8439, 9.9, 270); //y=11.4409
+    private final Pose point5Start = poseFactory.of(9.8439, 9.9, 270);//y=11.4409
     //case 9
     private final Pose point5 = poseFactory.of(57.3992, 9.8682, 270);
     private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
@@ -184,7 +184,7 @@ public class RedPartialStartOnly extends OpMode {
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
         utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-        utilities.SetGate(0.74);
+        utilities.SetGate(0.79);
 
         if (!feeding) {
             if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {

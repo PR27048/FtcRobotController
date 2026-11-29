@@ -173,7 +173,7 @@ public class BluePartialFarOnly extends OpMode {
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
         updateShooterVelocity();
-        utilities.SetGate(0.74);
+        utilities.SetGate(0.79);
 
         if (!feeding) {
             if (utilities.isTurretAtSpeed(velocity) || shotTimer.seconds() >= SPINUP_TIMEOUT) {

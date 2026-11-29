@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -32,6 +33,7 @@ import java.util.List;
  *     The other side throw uses the same throw code as RedPartialTest (1450, gate 0.74, 3 s feed).
  *     The first two throws use the shared AutoUtilities throw.
  */
+@Disabled
 @Autonomous(name = "RedAutoHiveChk")
 public class RedAutoHiveChk extends OpMode {
 
@@ -113,7 +115,7 @@ public class RedAutoHiveChk extends OpMode {
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
         utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-        utilities.SetGate(0.74);
+        utilities.SetGate(0.79);
 
         if (!feeding) {
             if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {

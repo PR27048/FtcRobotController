@@ -31,6 +31,7 @@ import java.util.List;
  *  6. path5 - drive to the throw spot and throw
  *  7. path6 - park
  */
+@Disabled
 @Autonomous(name = "RedPartial2ndHive2Throw")
 public class RedPartial2ndHive2Throw extends OpMode {
 
