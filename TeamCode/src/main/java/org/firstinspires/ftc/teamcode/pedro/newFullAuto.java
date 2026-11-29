@@ -170,7 +170,7 @@ public class newFullAuto extends OpMode {
                     telemetry.addLine("2");
 
                     timer.reset();
-                    utilities.SetGate(0.74);
+                    utilities.SetGate(0.79);
                     telemetry.addLine("3");
 
                     if(utilities.SlingerUp()) {
@@ -187,7 +187,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 3:
-                if (timer.seconds() >= 5) {
+                if (timer.seconds() >= 2.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -242,7 +242,7 @@ public class newFullAuto extends OpMode {
             case 10:
                 if (!follower.isBusy()) {
                     timer.reset();
-                    utilities.SetGate(0.74);
+                    utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
@@ -254,7 +254,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 11:
-                if (timer.seconds() >= 1.5) {
+                if (timer.seconds() >= 2.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -305,7 +305,7 @@ public class newFullAuto extends OpMode {
             case 17:
                 if (timer.seconds() >= 1) {
                     timer.reset();
-                    utilities.SetGate(0.74);
+                    utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
@@ -317,7 +317,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 18:
-                if (timer.seconds() >= 1.5) {
+                if (timer.seconds() >= 2.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -357,7 +357,7 @@ public class newFullAuto extends OpMode {
             case 23:
                 if (!follower.isBusy()) {
                     timer.reset();
-                    utilities.SetGate(0.74);
+                    utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
@@ -370,7 +370,7 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 24:
-                if (timer.seconds() >= 1.5) {
+                if (timer.seconds() >= 2.5) {
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
