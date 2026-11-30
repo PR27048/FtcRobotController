@@ -10,72 +10,90 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
 
 /*
- * Blue alliance, start position at the bottom wall (2nd hive side), two throws.
- * Same as RedPartialTest with every point turned 180 degrees around the field center
- * (x -> 141.5 - x, y -> 141.5 - y, heading + 180).
- * Heading is the intake (front) direction. At 270 the intake faces the bottom wall
- * and the shooter (back) faces the hive.
+ * Red alliance, start position at the bottom wall. Coordinates are exactly as in red-PartialStartPos.pp.
+ * Heading is the intake (front) direction. At 270 the intake faces the bottom wall and the
+ * shooter (back) faces the hive. The start heading is 270 to match path1 (the file's start says 90,
+ * which makes Pedro drive the whole field mirrored). Throw code is the same as RedPartialTest.
  *
- *  1. Throw preloaded pollen into the hive from the start pose
+ *  1. Throw preloaded pollen from the start pose
  *  2. path1 - back off the wall
- *  3. path2 - line up over the pollen at the bottom wall
- *  4. path3 - drive up to the wall with intake running, grab pollen
- *  5. path4 - back off the wall
- *  6. path5 - move over to the throw lane (shooter spins up)
- *  7. path6 - drive up near the wall to the throw spot
- *  8. Throw grabbed pollen
- *  9. path7 - back off the wall
- * 10. path8 - park
+ *  3. path2 - strafe to the bottom-left corner
+ *  4. path3 - drive into the pollen with intake running, grab pollen
+ *  5. Wait 1.5 s so a hive that is tipping has time to finish
+ *  6. path4 - back off the wall a little
+ *  7. path5 - drive to the throw spot (shooter spins up)
+ *  8. Camera check:
+ *       hive standing:
+ *         throw
+ *         path6 - turn to 180 and line up with the Red Alliance flower (sweep out)
+ *         path7 - drive into the flower with intake running, grab pollen
+ *         path8 - back out of the flower, sweep in
+ *         path9 - turn to 90
+ *         path10 - park
+ *       hive tipped (keep the pollen):
+ *         path5 -> path9 point - turn to 90 on the way left of the hive
+ *         path10 - park
+ *         (straight from path5 to park would hit the bottom corner of the hive)
  */
-@Autonomous(name = "BluePartialFarOnly")
-public class BluePartialFarOnly extends OpMode {
+@Autonomous(name = "RedHiveUp")
+public class RedHiveUp extends OpMode {
 
-  //  private final Utilities utilities = new Utilities();
     private final AutoUtilities utilities = new AutoUtilities();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(81.9994, 7.845, 270);
-    private final Pose point1 = poseFactory.of(81.6309, 17.2467, 270);
-    private final Pose point2Start = poseFactory.of(81.6309, 17.2467, 270);
-    private final Pose point2 = poseFactory.of(93.5688, 27.4451, 270);
-    private final Pose point3Start = poseFactory.of(93.5688, 27.4451, 270);
-    private final Pose point3 = poseFactory.of(94.3079, 13.171, 270);
-    private final Pose point4Start = poseFactory.of(94.3079, 13.171, 270);
-    private final Pose point4 = poseFactory.of(94.0347, 21.5781, 270);
-    private final Pose point5Start = poseFactory.of(94.0347, 21.5781, 270);
-    private final Pose point5 = poseFactory.of(82.0858, 15.7838, 270);
-    private final Pose point6Start = poseFactory.of(82.0858, 15.7838, 270);
-    private final Pose point6 = poseFactory.of(82.0759, 9.532, 270);
-    private final Pose point7Start = poseFactory.of(82.0759, 9.532, 270);
-    private final Pose point7 = poseFactory.of(82.4564, 15.8947, 270);
-    private final Pose point8Start = poseFactory.of(82.4564, 15.8947, 270);
-    private final Pose point8 = poseFactory.of(128.9538, 23.1118, 270);
+    private final Pose start = poseFactory.of(57.2822, 7.8168, 270);
+    private final Pose point1 = poseFactory.of(57.2801, 14.9771, 270);
+    private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
+    private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
+    private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
+    private final Pose point3 = poseFactory.of(8.9, 8.9, 270); //x=9.4 y=9.5
+    private final Pose point4Start = poseFactory.of(8.9, 8.9, 270); //y=9.7650
+    private final Pose point4 = poseFactory.of(9.8439, 9.9, 270); //y=11.4409
+    private final Pose point5Start = poseFactory.of(9.8439, 9.9, 270);//y=11.4409
+    //case 9
+    private final Pose point5 = poseFactory.of(57.3992, 9.8682, 270);
+    private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
+    private final Pose point6 = poseFactory.of(20.8259, 44.6824, 180); //46.6824
+    //moving towards flower
+    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
+    private final Pose point7 = poseFactory.of(14.85, 44.6210, 182); //x = 13.8742 to see if it stops ramming to flower
+    private final Pose point8Start = poseFactory.of(14.85, 44.6210, 182); //x= 13.8742
+    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
+    //case 14 - moving away from flower
+    private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    //case 15 - park
+    private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
+    private final Pose point10 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
 
     // Tune values
-    private static final int BLUE_PIPELINE = 3;
-    private static final double FALLBACK_VELOCITY = 1450;  // used when the Limelight can't see the hive
+    private static final int RED_PIPELINE = 2;
+    private static final double FALLBACK_VELOCITY = 1450;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
-    private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
+    private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
+    private static final double INTAKE_DWELL = 2.0;        // seconds at the flower with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
+    private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
 
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1.5;
-    private static final double PATH2_TIMEOUT = 2.0;
-    private static final double PATH3_TIMEOUT = 2.0;
-    private static final double PATH4_TIMEOUT = 1.5;
-    private static final double PATH5_TIMEOUT = 1.5;
-    private static final double PATH6_TIMEOUT = 1.5;
+    private static final double PATH2_TIMEOUT = 3.0;
+    private static final double PATH3_TIMEOUT = 1.5;
+    private static final double PATH4_TIMEOUT = 1.0;
+    private static final double PATH5_TIMEOUT = 3.0;
+    private static final double PATH6_TIMEOUT = 3.0;
     private static final double PATH7_TIMEOUT = 1.5;
-    private static final double PATH8_TIMEOUT = 3.0;
+    private static final double PATH8_TIMEOUT = 1.5;
+    private static final double PATH9_TIMEOUT = 1.5;
+    private static final double PATH10_TIMEOUT = 3.0;
 
     private Follower follower;
     private final ElapsedTime timer = new ElapsedTime();
@@ -91,10 +109,13 @@ public class BluePartialFarOnly extends OpMode {
     private Path sixthPath;
     private Path seventhPath;
     private Path eighthPath;
+    private Path ninthPath;
+    private Path tenthPath;
+    private Path tippedToPoint9Path;
 
     private int pathState = 0;
-    private double velocity = FALLBACK_VELOCITY;
     private boolean feeding = false;
+    private boolean hiveTipped = false;
 
     private List<LynxModule> allHubs;
 
@@ -121,13 +142,26 @@ public class BluePartialFarOnly extends OpMode {
     public Path path6() {
         return Paths.line(point6Start, point6).linear(point6Start, point6);
     }
-
+// case 13 - moving to flower
     public Path path7() {
         return Paths.line(point7Start, point7).linear(point7Start, point7);
     }
 
     public Path path8() {
         return Paths.line(point8Start, point8).linear(point8Start, point8);
+    }
+//case 14
+    public Path path9() {
+        return Paths.line(point9Start, point9).linear(point9Start, point9);
+    }
+//case 15
+    public Path path10() {
+        return Paths.line(point10Start, point10).linear(point10Start, point10);
+    }
+
+    // Hive tipped: from the throw spot to the path9 point, then path10 to park
+    public Path tippedToPoint9() {
+        return Paths.line(point5, point9).linear(point5, point9);
     }
 
     private void followPath(Path path, double timeout) {
@@ -140,43 +174,20 @@ public class BluePartialFarOnly extends OpMode {
         return !follower.isBusy() || pathTimer.seconds() >= pathTimeout;
     }
 
-    // Same distance -> velocity curve as Teleop
-    private double velocityFromDistance(double x) {
-
-        return Range.clip(
-                (0.0255264) * x * x * x * x
-                        - 3.66515 * x * x * x
-                        + 196.41257 * x * x
-                        - 4653.25326 * x
-                        + 42541.8995,
-                1430, 1500);
-    }
-    private void updateShooterVelocity() {
-        // HiveUp() null-checks the Limelight result, GetDistance() does not
-        if (utilities.HiveUp()) {
-            double x = utilities.GetDistance();
-
-            if (!Double.isNaN(x) && x > 0) {
-                velocity = 1450; //velocityFromDistance(x);
-            }
-        }
-        velocity = 1450;
-        utilities.SetShooterVelocity(velocity);
-    }
+    // ---------- throw, same as RedPartialTest ----------
 
     private void beginShot() {
-        velocity = FALLBACK_VELOCITY;
         feeding = false;
         shotTimer.reset();
     }
 
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
-        updateShooterVelocity();
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
         utilities.SetGate(0.79);
 
         if (!feeding) {
-            if (utilities.isTurretAtSpeed(velocity) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
+            if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
                 feeding = true;
                 shotTimer.reset();
             }
@@ -184,7 +195,7 @@ public class BluePartialFarOnly extends OpMode {
         }
 
         // Only feed when the slinger is up and the shooter is at speed
-        if (utilities.SlingerUp() && utilities.isTurretAtSpeed(velocity)) {
+        if (utilities.SlingerUp() && utilities.isTurretAtSpeed(FALLBACK_VELOCITY)) {
             utilities.Setintake(0.7, 0.4); // slower transfer spaces the pollen out
             utilities.SetFeeder(1.0);
         } else {
@@ -211,7 +222,7 @@ public class BluePartialFarOnly extends OpMode {
 
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
-        utilities.SetPipeline(BLUE_PIPELINE);
+        utilities.SetPipeline(RED_PIPELINE);
         utilities.SetGate(0.07);
 
         follower = Constants.create(hardwareMap);
@@ -240,6 +251,9 @@ public class BluePartialFarOnly extends OpMode {
         sixthPath = path6();
         seventhPath = path7();
         eighthPath = path8();
+        ninthPath = path9();
+        tenthPath = path10();
+        tippedToPoint9Path = tippedToPoint9();
     }
 
     @Override
@@ -266,15 +280,14 @@ public class BluePartialFarOnly extends OpMode {
                 }
                 break;
 
-            case 2: // backed off the wall, line up over the pollen
+            case 2: // backed off the wall, strafe to the corner
                 if (pathDone()) {
-                    utilities.SetSweep(0.92);
                     followPath(secondPath, PATH2_TIMEOUT);
                     pathState = 3;
                 }
                 break;
 
-            case 3: // lined up over the pollen, drive up to the wall with intake on
+            case 3: // drive into the corner pollen with intake on
                 if (pathDone()) {
                     utilities.Setintake(0.7, 0.4);
                     followPath(thirdPath, PATH3_TIMEOUT);
@@ -289,74 +302,114 @@ public class BluePartialFarOnly extends OpMode {
                 }
                 break;
 
-            case 5: // let the intake finish grabbing pollen, keep it running while backing off
-                if (timer.seconds() >= INTAKE_DWELL) {
+            case 5: // wait so a tipping hive has settled, intake keeps grabbing
+                if (timer.seconds() >= CORNER_WAIT) {
                     followPath(fourthPath, PATH4_TIMEOUT);
-
                     pathState = 6;
                 }
                 break;
 
-            case 6: // backed off the wall, bring the sweep in
+            case 6: // drive to the throw spot, shooter spins up on the way
                 if (pathDone()) {
-                    utilities.SetSweep(0.07);
-                    timer.reset();
+                    utilities.Setintake(0.0, 0.0);
+                    utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+                    followPath(fifthPath, PATH5_TIMEOUT);
                     pathState = 7;
                 }
                 break;
 
-            case 7: // hold for 1.5 s while the sweep moves (follower.update() keeps holding the pose)
-                if (timer.seconds() >= SWEEP_WAIT) {
-                    utilities.Setintake(0.0, 0.0);
-                    utilities.SetShooterVelocity(FALLBACK_VELOCITY); // spin up early to save time
-                    followPath(fifthPath, PATH5_TIMEOUT);
+            case 7:
+                if (pathDone()) {
+                    timer.reset();
                     pathState = 8;
                 }
                 break;
 
-            case 8: // drive up to the throw spot near the wall
-                if (pathDone()) {
-                    followPath(sixthPath, PATH6_TIMEOUT);
+            case 8: // camera check: hive standing -> throw here, hive tipped -> park
+                if (utilities.HiveUp()) {
+                    hiveTipped = false;
+                    beginShot();
                     pathState = 9;
+                } else if (timer.seconds() >= CAMERA_CHECK_TIME) {
+                    hiveTipped = true;
+                    stopShooting(); // keep the pollen
+                    followPath(tippedToPoint9Path, PATH6_TIMEOUT);
+                    pathState = 15;
                 }
                 break;
 
-            case 9: // only start the throw once the robot has stopped at the throw spot
-                if (pathDone()) {
-                    beginShot();
+            // ---------- hive standing: throw, flower, park ----------
+
+            case 9: // throw grabbed pollen, then line up with the flower
+                if (updateShot()) {
+                    utilities.SetSweep(0.92);
+                    followPath(sixthPath, PATH6_TIMEOUT);
                     pathState = 10;
                 }
                 break;
 
-            case 10: // throw grabbed pollen
-                if (updateShot()) {
+            case 10: // lined up with the flower, drive in with intake on
+                if (pathDone()) {
+                    utilities.Setintake(0.7, 0.4);
                     followPath(seventhPath, PATH7_TIMEOUT);
                     pathState = 11;
                 }
                 break;
 
-            case 11: // backed off the wall, go park
+            case 11:
                 if (pathDone()) {
-                    followPath(eighthPath, PATH8_TIMEOUT);
+                    timer.reset();
                     pathState = 12;
                 }
                 break;
 
-            case 12: // park
-                if (pathDone()) {
-                    stopShooting();
+            case 12: // let the intake finish grabbing pollen, keep it running while backing out
+                if (timer.seconds() >= INTAKE_DWELL) {
+                    followPath(eighthPath, PATH8_TIMEOUT);
                     pathState = 13;
                 }
                 break;
 
-            case 13:
+            case 13: // backed out of the flower, bring the sweep in
+                if (pathDone()) {
+                    utilities.SetSweep(0.07);
+                    timer.reset();
+                    pathState = 14;
+                }
+                break;
+
+            case 14: // hold for 1.5 s while the sweep moves, then turn to 90
+                if (timer.seconds() >= SWEEP_WAIT) {
+                    utilities.Setintake(0.0, 0.0);
+                    followPath(ninthPath, PATH9_TIMEOUT);
+                    pathState = 15;
+                }
+                break;
+
+            // ---------- both: park ----------
+
+            case 15: // at the path9 point, go park
+                if (pathDone()) {
+                    followPath(tenthPath, PATH10_TIMEOUT);
+                    pathState = 16;
+                }
+                break;
+
+            case 16: // park
+                if (pathDone()) {
+                    stopShooting();
+                    pathState = 17;
+                }
+                break;
+
+            case 17:
                 break;
         }
 
         telemetry.addData("Path State", pathState);
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
-        telemetry.addData("Commanded Velocity", velocity);
+        telemetry.addData("Hive tipped", hiveTipped);
         telemetry.addData("Actual Velocity", utilities.getTurretVelocity());
         telemetry.addData("Slinger Up", utilities.SlingerUp());
         telemetry.addData("Runtime", getRuntime());

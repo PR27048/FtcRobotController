@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -41,6 +42,7 @@ import java.util.List;
  *         path10 - park
  *         (straight from path5 to park would hit the bottom corner of the hive)
  */
+@Disabled
 @Autonomous(name = "RedFullStart")
 public class RedFullStart extends OpMode {
 

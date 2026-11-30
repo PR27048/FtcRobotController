@@ -16,14 +16,15 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 /*
- * Red alliance, start position at the bottom wall. Coordinates are exactly as in red-PartialStartPos.pp.
- * Heading is the intake (front) direction. At 270 the intake faces the bottom wall and the
- * shooter (back) faces the hive. The start heading is 270 to match path1 (the file's start says 90,
- * which makes Pedro drive the whole field mirrored). Throw code is the same as RedPartialTest.
+ * Blue alliance, start position at the top wall. Same as RedPartialStartOnly with every point turned
+ * 180 degrees around the field center (x -> 141.5 - x, y -> 141.5 - y, heading + 180).
+ * Heading is the intake (front) direction. At 90 the intake faces the top wall and the
+ * shooter (back) faces the hive.
+ * Throw code is the same as RedPartialTest.
  *
  *  1. Throw preloaded pollen from the start pose
  *  2. path1 - back off the wall
- *  3. path2 - strafe to the bottom-left corner
+ *  3. path2 - strafe to the top-right corner
  *  4. path3 - drive into the pollen with intake running, grab pollen
  *  5. Wait 1.5 s so a hive that is tipping has time to finish
  *  6. path4 - back off the wall a little
@@ -31,49 +32,49 @@ import java.util.List;
  *  8. Camera check:
  *       hive standing:
  *         throw
- *         path6 - turn to 180 and line up with the Red Alliance flower (sweep out)
+ *         path6 - turn to 0 and line up with the Blue Alliance flower (sweep out)
  *         path7 - drive into the flower with intake running, grab pollen
  *         path8 - back out of the flower, sweep in
- *         path9 - turn to 90
+ *         path9 - move clear of the flower
  *         path10 - park
  *       hive tipped (keep the pollen):
- *         path5 -> path9 point - turn to 90 on the way left of the hive
+ *         path5 -> path9 point - turn on the way right of the hive
  *         path10 - park
- *         (straight from path5 to park would hit the bottom corner of the hive)
+ *         (straight from path5 to park would hit the top corner of the hive)
  */
-@Autonomous(name = "RedPartialStartOnly")
-public class RedPartialStartOnly extends OpMode {
+@Autonomous(name = "BlueHiveUp")
+public class BlueHiveUp extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(57.2822, 7.8168, 270);
-    private final Pose point1 = poseFactory.of(57.2801, 14.9771, 270);
-    private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
-    private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3 = poseFactory.of(8.9, 8.9, 270); //x=9.4 y=9.5
-    private final Pose point4Start = poseFactory.of(8.9, 8.9, 270); //y=9.7650
-    private final Pose point4 = poseFactory.of(9.8439, 9.9, 270); //y=11.4409
-    private final Pose point5Start = poseFactory.of(9.8439, 9.9, 270);//y=11.4409
+    private final Pose start = poseFactory.of(84.2178, 133.6832, 90);
+    private final Pose point1 = poseFactory.of(84.2199, 126.5229, 90);
+    private final Pose point2Start = poseFactory.of(84.2199, 126.5229, 90);
+    private final Pose point2 = poseFactory.of(131.8313, 126.4145, 90);
+    private final Pose point3Start = poseFactory.of(131.8313, 126.4145, 90);
+    private final Pose point3 = poseFactory.of(132.6, 132.6, 90);
+    private final Pose point4Start = poseFactory.of(132.6, 132.6, 90);
+    private final Pose point4 = poseFactory.of(132.6561, 132.6, 90);
+    private final Pose point5Start = poseFactory.of(132.6561, 132.6, 90);
     //case 9
-    private final Pose point5 = poseFactory.of(57.3992, 9.8682, 270);
-    private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
-    private final Pose point6 = poseFactory.of(20.8259, 44.6824, 180); //46.6824
+    private final Pose point5 = poseFactory.of(84.1008, 131.6318, 90);
+    private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
+    private final Pose point6 = poseFactory.of(120.6741, 96.8176, 0);
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
-    private final Pose point7 = poseFactory.of(14.85, 44.6210, 182); //x = 13.8742 to see if it stops ramming to flower
-    private final Pose point8Start = poseFactory.of(14.85, 44.6210, 182); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
+    private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
+    private final Pose point7 = poseFactory.of(125.65, 96.879, 2);
+    private final Pose point8Start = poseFactory.of(125.75, 96.879, 2);
+    private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
     //case 14 - moving away from flower
-    private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
-    private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    private final Pose point9Start = poseFactory.of(119.8477, 94.8859, 0);
+    private final Pose point9 = poseFactory.of(119.818, 93.3512, 0);
     //case 15 - park
-    private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
-    private final Pose point10 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
+    private final Pose point10Start = poseFactory.of(119.818, 93.3512, 0);
+    private final Pose point10 = poseFactory.of(128.225, 52.6631, 0);
 
     // Tune values
-    private static final int RED_PIPELINE = 2;
+    private static final int BLUE_PIPELINE = 3;
     private static final double FALLBACK_VELOCITY = 1450;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
@@ -222,7 +223,7 @@ public class RedPartialStartOnly extends OpMode {
 
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
-        utilities.SetPipeline(RED_PIPELINE);
+        utilities.SetPipeline(BLUE_PIPELINE);
         utilities.SetGate(0.07);
 
         follower = Constants.create(hardwareMap);
@@ -378,7 +379,7 @@ public class RedPartialStartOnly extends OpMode {
                 }
                 break;
 
-            case 14: // hold for 1.5 s while the sweep moves, then turn to 90
+            case 14: // hold for 1.5 s while the sweep moves, then move clear of the flower
                 if (timer.seconds() >= SWEEP_WAIT) {
                     utilities.Setintake(0.0, 0.0);
                     followPath(ninthPath, PATH9_TIMEOUT);

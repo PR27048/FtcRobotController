@@ -11,6 +11,8 @@ public class TeleopEnhanced extends OpMode {
     double kP = 0.026; // autotracking tune value
 
     private boolean initprevup = false;
+    private boolean prevA = false;
+    private boolean UseOdometry = true;
     private boolean initprevdown = false;
     private boolean slingerReachedForShot = false;
     double Velocity;
@@ -36,7 +38,8 @@ public class TeleopEnhanced extends OpMode {
         initprevup = gamepad1.dpad_up;
         initprevdown = gamepad1.dpad_down;
         String selection;
-        telemetry.addLine("Select Alliance Color:");
+        telemetry.addLine("IMPORTANT");
+        telemetry.addLine("SELECT ALLIANCE COLOR:");
         telemetry.addLine("\n---> DPAD_UP = RED");
         telemetry.addLine("---> DPAD_DOWN = BLUE");
         if (utils.getCurrentPipeline() == 2) {
@@ -58,9 +61,10 @@ public class TeleopEnhanced extends OpMode {
 
         if (utils.HiveUp()) {
             rotate = utils.TX() * kP;
-        } else if (tagEstimate != null && tagEstimate.valid) {
+        } else if (tagEstimate != null && tagEstimate.valid && UseOdometry) {
             // Limelight lost sight: steer using odometry-tracked bearing to tag
             // Flip sign here if your chassis turns the opposite direction
+
             rotate = -tagEstimate.tagBearingDeg * kP;
         } else {
             rotate = gamepad1.right_stick_x * 2.25;
@@ -79,10 +83,18 @@ public class TeleopEnhanced extends OpMode {
         // Update Pinpoint odometry & relative tag tracking once per loop
         tagEstimate = utils.updateRelativeTagTracking();
 
+        boolean aPressed = gamepad1.a || gamepad2.a;
+        if (aPressed && !prevA) {
+            UseOdometry = !UseOdometry;
+        }
+        prevA = aPressed;
+
         double x = utils.GetDistance();
         if (x <= 0.0 && tagEstimate != null && tagEstimate.valid) {
             x = tagEstimate.tagDistance;
         }
+
+
 
         forward = gamepad1.left_stick_y;
         strafe  = gamepad1.left_stick_x;
@@ -133,10 +145,10 @@ public class TeleopEnhanced extends OpMode {
                 utils.SetSweep(0.07);
             } else if (gamepad1.left_bumper || gamepad2.right_trigger > 0.1) {
                 utils.Setintake(-0.5, -0.5);
-                utils.SetFeeder(0.0);
+                utils.SetFeeder(-1.0);
                 utils.SetGate(0.035);
                 utils.SetSweep(0.07);
-            } else {
+            }else {
                 utils.Setintake(0.0, 0.0);
                 utils.SetFeeder(0.0);
                 utils.SetGate(0.035);
@@ -149,19 +161,20 @@ public class TeleopEnhanced extends OpMode {
         Undertempo = utils.getTurretVelocity() < Velocity;
 
         // Telemetry updates
-        telemetry.addData("tx:", utils.TX());
+        //telemetry.addData("tx:", utils.TX());
         telemetry.addData("aligned?:", utils.IsAligned());
-        telemetry.addData("Distance:", x);
-        telemetry.addData("Tag Track Valid:", tagEstimate != null && tagEstimate.valid);
-        telemetry.addData("Fresh LL Lock:", tagEstimate != null && tagEstimate.fromFreshLimelight);
-        if (tagEstimate != null && tagEstimate.valid) {
+        telemetry.addData("Using Odometry:", UseOdometry);
+       // telemetry.addData("Distance:", x);
+        //telemetry.addData("Tag Track Valid:", tagEstimate != null && tagEstimate.valid);
+        //telemetry.addData("Fresh LL Lock:", tagEstimate != null && tagEstimate.fromFreshLimelight);
+       /* if (tagEstimate != null && tagEstimate.valid) {
             telemetry.addData("Moved Fwd / Left (in):", "%.1f / %.1f",
                     tagEstimate.movedForward, tagEstimate.movedLeft);
             telemetry.addData("Moved Heading (deg):", "%.1f", tagEstimate.movedHeadingDeg);
             telemetry.addData("Tag Rel Fwd / Left (in):", "%.1f / %.1f",
                     tagEstimate.tagRelForward, tagEstimate.tagRelLeft);
             telemetry.addData("Tag Bearing (deg):", "%.1f", tagEstimate.tagBearingDeg);
-        }
+        }*/
         telemetry.addData("Commanded Velocity:", Velocity);
         telemetry.addData("Actual Velocity", utils.getTurretVelocity());
         telemetry.addData("Running low:", Undertempo);

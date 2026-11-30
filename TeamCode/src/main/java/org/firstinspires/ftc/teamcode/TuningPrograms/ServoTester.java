@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.TuningPrograms;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @TeleOp(name = "Servo Positional Tester", group = "Tuning")
+@Disabled
 public class ServoTester extends OpMode {
 
     public Servo FrontalSweep;
