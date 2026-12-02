@@ -53,18 +53,22 @@ public class BlueHiveUp extends OpMode {
     private final Pose point2Start = poseFactory.of(84.2199, 126.5229, 90);
     private final Pose point2 = poseFactory.of(131.8313, 126.4145, 90);
     private final Pose point3Start = poseFactory.of(131.8313, 126.4145, 90);
-    private final Pose point3 = poseFactory.of(132.6, 132.6, 90);
-    private final Pose point4Start = poseFactory.of(132.6, 132.6, 90);
-    private final Pose point4 = poseFactory.of(132.6561, 132.6, 90);
-    private final Pose point5Start = poseFactory.of(132.6561, 132.6, 90);
+    private final Pose point3 = poseFactory.of(132.6, 132.9, 90);
+    private final Pose point4Start = poseFactory.of(132.6, 132.9, 90); //y=132.6
+    private final Pose point4 = poseFactory.of(132.6561, 132.9, 90);
+    private final Pose point5Start = poseFactory.of(132.6561, 132.9, 90);
     //case 9
-    private final Pose point5 = poseFactory.of(84.1008, 131.6318, 90);
+    private final Pose point5 = poseFactory.of(84.1008, 132.9, 90);
     private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
     private final Pose point6 = poseFactory.of(120.6741, 96.8176, 0);
     //moving towards flower
     private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
     private final Pose point7 = poseFactory.of(125.65, 96.879, 2);
-    private final Pose point8Start = poseFactory.of(125.75, 96.879, 2);
+    // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
+    private final Pose wiggleA = poseFactory.of(125.65, 98.379, 2);
+    private final Pose wiggleB = poseFactory.of(125.65, 95.379, 2);
+    private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
+    private final Pose point8Start = poseFactory.of(125.65, 96.879, 2);
     private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
     //case 14 - moving away from flower
     private final Pose point9Start = poseFactory.of(119.8477, 94.8859, 0);
@@ -81,7 +85,11 @@ public class BlueHiveUp extends OpMode {
     private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
     private static final double INTAKE_DWELL = 2.0;        // seconds at the flower with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
+    private static final double SWEEP_OUT = 0.92;          // sweep position under the flower
+    private static final double SWEEP_SHAKE = 0.03;        // how far the sweep shakes back, keep small (sweep is delicate)
+    private static final double SWEEP_SHAKE_TIME = 0.2;    // seconds per shake step
     private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
+    private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
 
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
@@ -117,7 +125,7 @@ public class BlueHiveUp extends OpMode {
     private int pathState = 0;
     private boolean feeding = false;
     private boolean hiveTipped = false;
-
+    private int wiggleStep = 0;
     private List<LynxModule> allHubs;
 
     public Path path1() {
@@ -360,16 +368,24 @@ public class BlueHiveUp extends OpMode {
             case 11:
                 if (pathDone()) {
                     timer.reset();
+                    wiggleStep = 0;
                     pathState = 12;
                 }
                 break;
 
-            case 12: // let the intake finish grabbing pollen, keep it running while backing out
-                if (timer.seconds() >= INTAKE_DWELL) {
-                    followPath(eighthPath, PATH8_TIMEOUT);
-                    pathState = 13;
+            case 12: // wiggle side to side under the flower, intake running, to push the pollen out
+                if (pathDone()) {
+                    if (wiggleStep < wigglePoints.length) {
+                        Pose from = (wiggleStep == 0) ? point7 : wigglePoints[wiggleStep - 1];
+                        Pose to = wigglePoints[wiggleStep];
+                        followPath(Paths.line(from, to).linear(from, to), WIGGLE_TIMEOUT);
+                        wiggleStep++;
+                    } else {
+                        followPath(eighthPath, PATH8_TIMEOUT);
+                        pathState = 13;
+                    }
                 }
-                break;
+               break;
 
             case 13: // backed out of the flower, bring the sweep in
                 if (pathDone()) {

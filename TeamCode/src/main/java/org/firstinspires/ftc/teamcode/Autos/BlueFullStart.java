@@ -43,7 +43,7 @@ import java.util.List;
  *         path10 - park
  *         (straight from path5 to park would hit the top corner of the hive)
  */
-@Disabled
+
 @Autonomous(name = "BlueFullStart")
 public class BlueFullStart extends OpMode {
 
@@ -66,6 +66,10 @@ public class BlueFullStart extends OpMode {
     //moving towards flower
     private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
     private final Pose point7 = poseFactory.of(126.51, 96.879, 1);
+    // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
+    private final Pose wiggleA = poseFactory.of(126.51, 98.379, 1);
+    private final Pose wiggleB = poseFactory.of(126.51, 95.379, 1);
+    private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
     private final Pose point8Start = poseFactory.of(126.51, 96.879, 1);
     private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
     //case 14 - moving away from flower
@@ -76,8 +80,8 @@ public class BlueFullStart extends OpMode {
     private final Pose point10Start = poseFactory.of(119.818, 93.3512, 0);
     private final Pose point10 = poseFactory.of(104.0347, 31.5781, 270);
     private final Pose point11Start = poseFactory.of(104.0347, 31.5781, 270);
-    private final Pose point11 = poseFactory.of(82.0858, 15.6, 270);
-    private final Pose point12Start = poseFactory.of(82.0858, 15.6, 270);
+    private final Pose point11 = poseFactory.of(82.0858, 12.6, 270);//y=15.6
+    private final Pose point12Start = poseFactory.of(82.0858, 12.6, 270);
     private final Pose point12 = poseFactory.of(82.0759, 12.5, 270);
     private final Pose point13Start = poseFactory.of(82.0759, 12.5, 270);
     private final Pose point13 = poseFactory.of(80.4564, 25.8947, 270);
@@ -99,7 +103,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
     private static final double INTAKE_DWELL = 2.0;        // seconds at the flower with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
     private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
-
+    private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1.5;
@@ -135,7 +139,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
     private int pathState = 0;
     private boolean feeding = false;
     private boolean hiveTipped = false;
-
+    private int wiggleStep = 0;
     private List<LynxModule> allHubs;
 
     public Path path1() {
@@ -386,14 +390,22 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
             case 11:
                 if (pathDone()) {
                     timer.reset();
+                    wiggleStep = 0;
                     pathState = 12;
                 }
                 break;
 
-            case 12: // let the intake finish grabbing pollen, keep it running while backing out
-                if (timer.seconds() >= INTAKE_DWELL) {
-                    followPath(eighthPath, PATH8_TIMEOUT);
-                    pathState = 13;
+            case 12: // wiggle side to side under the flower, intake running, to push the pollen out
+                if (pathDone()) {
+                    if (wiggleStep < wigglePoints.length) {
+                        Pose from = (wiggleStep == 0) ? point7 : wigglePoints[wiggleStep - 1];
+                        Pose to = wigglePoints[wiggleStep];
+                        followPath(Paths.line(from, to).linear(from, to), WIGGLE_TIMEOUT);
+                        wiggleStep++;
+                    } else {
+                        followPath(eighthPath, PATH8_TIMEOUT);
+                        pathState = 13;
+                    }
                 }
                 break;
 

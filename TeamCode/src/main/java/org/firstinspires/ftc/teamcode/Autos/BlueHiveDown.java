@@ -47,6 +47,11 @@ public class BlueHiveDown extends OpMode {
     private final Pose point2 = poseFactory.of(93.5688, 27.4451, 270);
     private final Pose point3Start = poseFactory.of(93.5688, 27.4451, 270);
     private final Pose point3 = poseFactory.of(94.3079, 13.171, 270);
+    // Wiggle under the flower: slide 1.5 in each way along the flower and back to point3
+    private final Pose wiggleA = poseFactory.of(95.8079, 13.171, 270);
+    private final Pose wiggleB = poseFactory.of(92.8079, 13.171, 270);
+    private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point3};
+
     private final Pose point4Start = poseFactory.of(94.3079, 13.171, 270);
     private final Pose point4 = poseFactory.of(94.0347, 21.5781, 270);
     private final Pose point5Start = poseFactory.of(94.0347, 21.5781, 270);
@@ -65,7 +70,10 @@ public class BlueHiveDown extends OpMode {
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
-
+    private static final double SWEEP_OUT = 0.92;          // sweep position under the flower
+    private static final double SWEEP_SHAKE = 0.03;        // how far the sweep shakes back, keep small (sweep is delicate)
+    private static final double SWEEP_SHAKE_TIME = 0.2;    // seconds per shake step
+    private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1.5;
@@ -95,6 +103,7 @@ public class BlueHiveDown extends OpMode {
     private int pathState = 0;
     private double velocity = FALLBACK_VELOCITY;
     private boolean feeding = false;
+    private int wiggleStep = 0;
 
     private List<LynxModule> allHubs;
 
@@ -285,15 +294,22 @@ public class BlueHiveDown extends OpMode {
             case 4:
                 if (pathDone()) {
                     timer.reset();
+                    wiggleStep = 0;
                     pathState = 5;
                 }
                 break;
 
             case 5: // let the intake finish grabbing pollen, keep it running while backing off
-                if (timer.seconds() >= INTAKE_DWELL) {
-                    followPath(fourthPath, PATH4_TIMEOUT);
-
-                    pathState = 6;
+                if (pathDone()) {
+                    if (wiggleStep < wigglePoints.length) {
+                        Pose from = (wiggleStep == 0) ? point3 : wigglePoints[wiggleStep - 1];
+                        Pose to = wigglePoints[wiggleStep];
+                        followPath(Paths.line(from, to).linear(from, to), WIGGLE_TIMEOUT);
+                        wiggleStep++;
+                    } else {
+                        followPath(fourthPath, PATH4_TIMEOUT);
+                        pathState = 6;
+                    }
                 }
                 break;
 
