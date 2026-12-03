@@ -162,14 +162,14 @@ public class BlueHiveDown extends OpMode {
     }
     private void updateShooterVelocity() {
         // HiveUp() null-checks the Limelight result, GetDistance() does not
-        if (utilities.HiveUp()) {
+        /*if (utilities.HiveUp()) {
             double x = utilities.GetDistance();
 
             if (!Double.isNaN(x) && x > 0) {
                 velocity = 1450; //velocityFromDistance(x);
             }
-        }
-        velocity = 1450;
+        }*/
+        velocity = 1470;
         utilities.SetShooterVelocity(velocity);
     }
 

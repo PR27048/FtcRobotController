@@ -64,7 +64,7 @@ public class BlueFullStart extends OpMode {
     private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
     private final Pose point6 = poseFactory.of(120.6741, 94.8176, 0);
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
+    private final Pose point7Start = poseFactory.of(120.6741, 94.8176, 0);
     private final Pose point7 = poseFactory.of(126.51, 96.879, 1);
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
     private final Pose wiggleA = poseFactory.of(126.51, 98.379, 1);
@@ -80,13 +80,13 @@ public class BlueFullStart extends OpMode {
     private final Pose point10Start = poseFactory.of(119.818, 93.3512, 0);
     private final Pose point10 = poseFactory.of(104.0347, 31.5781, 270);
     private final Pose point11Start = poseFactory.of(104.0347, 31.5781, 270);
-    private final Pose point11 = poseFactory.of(82.0858, 12.6, 270);//y=15.6
-    private final Pose point12Start = poseFactory.of(82.0858, 12.6, 270);
-    private final Pose point12 = poseFactory.of(82.0759, 12.5, 270);
-    private final Pose point13Start = poseFactory.of(82.0759, 12.5, 270);
-    private final Pose point13 = poseFactory.of(80.4564, 25.8947, 270);
-    private final Pose point14Start = poseFactory.of(80.4564, 25.8947, 270);
-    private final Pose point14 = poseFactory.of(128.9538, 26.1118, 270);
+    private final Pose point11 = poseFactory.of(83.5858, 19.6, 270);//y=15.6
+    private final Pose point12Start = poseFactory.of(83.5858, 19.6, 270);
+    private final Pose point12 = poseFactory.of(83.5759, 15.9, 270);
+    private final Pose point13Start = poseFactory.of(83.5759, 15.9, 270);
+    private final Pose point13 = poseFactory.of(83.5764, 28.8947, 270);
+    private final Pose point14Start = poseFactory.of(83.5764, 28.8947, 270);
+    private final Pose point14 = poseFactory.of(128.9538, 30.1118, 270);
 //go park after flower
 private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
     private final Pose point30 = poseFactory.of(119.818, 93.3512, 0);

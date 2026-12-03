@@ -6,6 +6,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -59,21 +60,21 @@ public class RedHiveUp extends OpMode {
     //case 9
     private final Pose point5 = poseFactory.of(57.3992, 8.85, 270); //y=9.8
     private final Pose point6Start = poseFactory.of(57.3992, 8.85, 270);
-    private final Pose point6 = poseFactory.of(20.8259, 44.6824, 180); //46.6824
+    private final Pose point6 = poseFactory.of(20.8259, 42.6824, 180); //46.6824
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
-    private final Pose point7 = poseFactory.of(14.85, 44.6210, 182); //x = 13.8742 to see if it stops ramming to flower
+    private final Pose point7Start = poseFactory.of(20.8259, 42.6824, 180);
+    private final Pose point7 = poseFactory.of(14.85, 42.6210, 182); //x = 13.8742 to see if it stops ramming to flower
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
-    private final Pose wiggleA = poseFactory.of(14.85, 46.121, 182);
-    private final Pose wiggleB = poseFactory.of(14.85, 43.121, 182);
+    private final Pose wiggleA = poseFactory.of(14.85, 44.121, 182);
+    private final Pose wiggleB = poseFactory.of(14.85, 41.121, 182);
     private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
-    private final Pose point8Start = poseFactory.of(14.85, 44.6210, 182); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
+    private final Pose point8Start = poseFactory.of(14.85, 42.6210, 182); //x= 13.8742
+    private final Pose point8 = poseFactory.of(22.6523, 44.6141, 180);
     //case 14 - moving away from flower
-    private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
-    private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    private final Pose point9Start = poseFactory.of(22.6523, 46.6141, 180);
+    private final Pose point9 = poseFactory.of(22.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
     //case 15 - park
-    private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
+    private final Pose point10Start = poseFactory.of(22.6820, 48.1488, 180);
     private final Pose point10 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
 
     // Tune values
@@ -273,6 +274,7 @@ public class RedHiveUp extends OpMode {
 
     @Override
     public void loop() {
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
         // Refresh all hub sensor/encoder data once at the start of the loop
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
@@ -314,12 +316,8 @@ public class RedHiveUp extends OpMode {
                 if (timer.seconds() >= CORNER_WAIT) {
                     followPath(fourthPath, PATH4_TIMEOUT);
                     pathState = 6;
-                } else {
-                    // small shake to knock pollen loose: SWEEP_OUT, then a little toward in, every SWEEP_SHAKE_TIME
-                    boolean shakeBack = ((int) (timer.seconds() / SWEEP_SHAKE_TIME)) % 2 == 1;
-                    utilities.SetSweep(shakeBack ? SWEEP_OUT - SWEEP_SHAKE : SWEEP_OUT);
                 }
-                break;
+              break;
 
             case 6: // drive to the throw spot, shooter spins up on the way
                 if (pathDone()) {

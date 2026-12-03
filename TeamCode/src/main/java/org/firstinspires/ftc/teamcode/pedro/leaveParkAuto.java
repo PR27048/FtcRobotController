@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.Teleops.Utilities;
-
+@Disabled
 @Autonomous
 public class leaveParkAuto extends LinearOpMode {
 

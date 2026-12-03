@@ -54,39 +54,37 @@ public class RedFullStart extends OpMode {
     private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
     private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
     private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3 = poseFactory.of(8.9, 8, 270); //x=9.4 y=8.5
-    private final Pose point4Start = poseFactory.of(8.9, 8, 270); //y=9.7650
-    private final Pose point4 = poseFactory.of(9.0, 8, 270); //x=9.8 y=9.9
-    private final Pose point5Start = poseFactory.of(9.0, 8, 270);//y=9.8
+    private final Pose point3 = poseFactory.of(8.9, 8.5, 270); //x=9.4 y=8.9
+    private final Pose point4Start = poseFactory.of(8.9, 8.5, 270); //y=9.7650
+    private final Pose point4 = poseFactory.of(9.0, 8.85, 270); //x=9.8 y=9.9
+    private final Pose point5Start = poseFactory.of(9.0, 8.85, 270);//y=9.8
     //case 9
-    private final Pose point5 = poseFactory.of(57.3992, 8, 270); //y=9.8
-    private final Pose point6Start = poseFactory.of(57.3992, 8, 270);
-    private final Pose point6 = poseFactory.of(20.8259, 46.6824, 180);
+    private final Pose point5 = poseFactory.of(57.3992, 8.85, 270); //y=9.8
+    private final Pose point6Start = poseFactory.of(57.3992, 8.85, 270);
+    private final Pose point6 = poseFactory.of(20.8259, 42.6824, 180); //46.6824
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 44.6824, 180);
-    private final Pose point7 = poseFactory.of(14.99, 44.6210, 181); //x = 13.8742 to see if it stops ramming to flower
+    private final Pose point7Start = poseFactory.of(20.8259, 42.6824, 180);
+    private final Pose point7 = poseFactory.of(14.85, 42.6210, 182); //x = 13.8742 to see if it stops ramming to flower
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
-    private final Pose wiggleA = poseFactory.of(14.99, 46.121, 181);
-    private final Pose wiggleB = poseFactory.of(14.99, 43.121, 181);
+    private final Pose wiggleA = poseFactory.of(14.85, 44.121, 182);
+    private final Pose wiggleB = poseFactory.of(14.85, 41.121, 182);
     private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
-
-    private final Pose point8Start = poseFactory.of(14.99, 44.6210, 181); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 44.6141, 180);
+    private final Pose point8Start = poseFactory.of(14.85, 42.6210, 182); //x= 13.8742
+    private final Pose point8 = poseFactory.of(22.6523, 44.6141, 180);
     //case 14 - moving away from flower
-    private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
-    private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
-
-    //case 15 - on the other side to throw
-    private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
+    private final Pose point9Start = poseFactory.of(22.6523, 46.6141, 180);
+    private final Pose point9 = poseFactory.of(22.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    //case 15 - park
+    private final Pose point10Start = poseFactory.of(22.6820, 48.1488, 180);
     private final Pose point10 = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
     private final Pose point11Start = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
-    private final Pose point11 = poseFactory.of(59.4142, 125.9, 90);
-    private final Pose point12Start = poseFactory.of(59.4142, 125.9, 90);
-    private final Pose point12 = poseFactory.of(59.4241, 126, 90); //throw spot y=133
-    private final Pose point13Start = poseFactory.of(59.4241, 126, 90); //y=133 x=59
-    private final Pose point13 = poseFactory.of(61.0436, 115.6053, 90);//x=59
-    private final Pose point14Start = poseFactory.of(61.0436, 115.6053, 90);
-    private final Pose point14 = poseFactory.of(12.5462, 115.3882, 90);
+    private final Pose point11 = poseFactory.of(58.4142, 125.9, 90);
+    private final Pose point12Start = poseFactory.of(58.4142, 125.9, 90);
+    private final Pose point12 = poseFactory.of(58.4241, 126, 90); //throw spot y=133
+    private final Pose point13Start = poseFactory.of(58.4241, 126, 90); //y=133 x=59
+    private final Pose point13 = poseFactory.of(60.0436, 113.6053, 90);//x=59
+    private final Pose point14Start = poseFactory.of(60.0436, 113.6053, 90);
+    private final Pose point14 = poseFactory.of(12.5462, 113.3882, 90);
 //go park after flower
     private final Pose point30Start = poseFactory.of(21.6523, 46.6141, 180);
     private final Pose point30 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Autos;
 
 import org.firstinspires.ftc.teamcode.Teleops.Utilities;
 
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -32,6 +33,11 @@ public class AutoUtilities extends Utilities {
     // Same motor objects Utilities uses, Utilities keeps its own private
     private DcMotorEx Shooter1, Shooter2;
 
+    private RevBlinkinLedDriver blinkin;
+
+    private RevBlinkinLedDriver.BlinkinPattern currentPattern =
+            RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE;
+
     private int shotPhase = SHOT_IDLE;
     private int shotCount = 0;
     private double shotVelocity = 0;
@@ -48,6 +54,14 @@ public class AutoUtilities extends Utilities {
         Shooter1 = hwMap.get(DcMotorEx.class, "Shooter1");
         Shooter2 = hwMap.get(DcMotorEx.class, "Shooter2");
         FrontalSweep = hwMap.get(Servo.class, "FrontalSweep");
+        blinkin = hwMap.get(RevBlinkinLedDriver.class, "blinkin");
+
+    }
+    public void setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern newPattern) {
+        if (blinkin != null && newPattern != null && newPattern != currentPattern) {
+            blinkin.setPattern(newPattern);
+            currentPattern = newPattern;
+        }
     }
 
     public double getShooter2Velocity() {
@@ -82,7 +96,7 @@ public class AutoUtilities extends Utilities {
         if (HiveUp()) {
             double x = GetDistance();
             if (!Double.isNaN(x) && x > 0) {
-                shotVelocity = 1450; //VelocityFromDistance(x);
+                shotVelocity = 1460; //VelocityFromDistance(x);
             }
         }
         SetShooterVelocity(shotVelocity);
