@@ -67,7 +67,7 @@ public class BlueHiveDown extends OpMode {
 
     // Tune values
     private static final int BLUE_PIPELINE = 3;
-    private static final double FALLBACK_VELOCITY = 1450;  // used when the Limelight can't see the hive
+    private static final double FALLBACK_VELOCITY = 1460;  // used when the Limelight can't see the hive
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
@@ -106,8 +106,8 @@ public class BlueHiveDown extends OpMode {
     private double velocity = FALLBACK_VELOCITY;
     private boolean feeding = false;
     private int wiggleStep = 0;
-    double gateOpenPos = 0.69;
-    double gateClosePos = 0.07;
+    double gateOpenPos = 0.8;
+    double gateClosePos = 0.08;
     private List<LynxModule> allHubs;
 
     public Path path1() {

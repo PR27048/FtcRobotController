@@ -79,7 +79,7 @@ public class RedHiveUp extends OpMode {
 
     // Tune values
     private static final int RED_PIPELINE = 2;
-    private static final double FALLBACK_VELOCITY = 1450;  // shooter speed
+    private static final double FALLBACK_VELOCITY = 1460;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
@@ -109,8 +109,8 @@ public class RedHiveUp extends OpMode {
     private final ElapsedTime shotTimer = new ElapsedTime();
     private final ElapsedTime pathTimer = new ElapsedTime();
     private double pathTimeout = 0;
-    double gateOpenPos = 0.69;
-    double gateClosePos = 0.07;
+    double gateOpenPos = 0.8;
+    double gateClosePos = 0.08;
     private Path firstPath;
     private Path secondPath;
     private Path thirdPath;

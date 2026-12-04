@@ -56,22 +56,22 @@ public class BlueFullStart extends OpMode {
     private final Pose point2Start = poseFactory.of(84.2199, 126.5229, 90);
     private final Pose point2 = poseFactory.of(131.8313, 126.4145, 90);
     private final Pose point3Start = poseFactory.of(131.8313, 126.4145, 90);
-    private final Pose point3 = poseFactory.of(132.6, 132.6, 90);
-    private final Pose point4Start = poseFactory.of(132.6, 132.6, 90);
-    private final Pose point4 = poseFactory.of(131.6561, 131.6, 90);
-    private final Pose point5Start = poseFactory.of(131.6561, 131.6, 90);
+    private final Pose point3 = poseFactory.of(132.6, 132.9, 90);
+    private final Pose point4Start = poseFactory.of(132.6, 132.9, 90); //y=132.6
+    private final Pose point4 = poseFactory.of(132.6561, 132.9, 90);
+    private final Pose point5Start = poseFactory.of(132.6561, 132.9, 90);
     //case 9
-    private final Pose point5 = poseFactory.of(84.1008, 131.6318, 90);
+    private final Pose point5 = poseFactory.of(84.1008, 132.9, 90);
     private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
-    private final Pose point6 = poseFactory.of(120.6741, 94.8176, 0);
+    private final Pose point6 = poseFactory.of(120.6741, 96.8176, 0);
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(120.6741, 94.8176, 0);
-    private final Pose point7 = poseFactory.of(126.51, 96.879, 1);
+    private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
+    private final Pose point7 = poseFactory.of(125.65, 96.879, 2);
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
-    private final Pose wiggleA = poseFactory.of(126.51, 98.379, 1);
-    private final Pose wiggleB = poseFactory.of(126.51, 95.379, 1);
+    private final Pose wiggleA = poseFactory.of(125.65, 98.379, 2);
+    private final Pose wiggleB = poseFactory.of(125.65, 95.379, 2);
     private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
-    private final Pose point8Start = poseFactory.of(126.51, 96.879, 1);
+    private final Pose point8Start = poseFactory.of(126.65, 96.879, 1);
     private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
     //case 14 - moving away from flower
     private final Pose point9Start = poseFactory.of(119.8477, 94.8859, 0);
@@ -97,7 +97,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
 
     // Tune values
     private static final int BLUE_PIPELINE = 3;
-    private static final double FALLBACK_VELOCITY = 1450;  // shooter speed
+    private static final double FALLBACK_VELOCITY = 1460;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
@@ -142,8 +142,8 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
     private boolean hiveTipped = false;
     private int wiggleStep = 0;
     private List<LynxModule> allHubs;
-    double gateOpenPos = 0.69;
-    double gateClosePos = 0.07;
+    double gateOpenPos = 0.8;
+    double gateClosePos = 0.08;
     public Path path1() {
         return Paths.line(start, point1).linear(start, point1);
     }

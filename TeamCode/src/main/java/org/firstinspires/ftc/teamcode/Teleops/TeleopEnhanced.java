@@ -18,8 +18,8 @@ public class TeleopEnhanced extends OpMode {
     private boolean slingerReachedForShot = false;
     double Velocity;
     boolean Undertempo;
-double gateOpenPos = 0.69;
-double gateClosePos = 0.07;
+double gateOpenPos = 0.8;
+double gateClosePos = 0.08;
 
     UtilitiesEnhanced utils = new UtilitiesEnhanced();
     UtilitiesEnhanced.RelativeTagEstimate tagEstimate;
@@ -206,5 +206,6 @@ double gateClosePos = 0.07;
     @Override
     public void stop() {
         utils.Setintake(0, 0);
+        utils.SetGate(gateClosePos);
     }
 } // End of class
