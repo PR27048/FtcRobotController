@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -25,6 +26,7 @@ public class UtilitiesEnhanced {
     private DcMotorEx Shooter1, Shooter2;
     private TouchSensor FireReady;
 
+    private RevBlinkinLedDriver blinkin;
     private Servo Feeder, FrontalSweep, TurretServo;
     private ElapsedTime driveTimer = new ElapsedTime();
 
@@ -34,6 +36,9 @@ public class UtilitiesEnhanced {
 
     // --- Pinpoint odometry & relative tag tracking state ---
     private GoBildaPinpointDriver pinpoint;
+
+    private RevBlinkinLedDriver.BlinkinPattern currentPattern =
+            RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE;
 
     // Baseline captured at last valid Limelight alignment (inches & radians)
     private boolean hasAlignedBaseline = false;
@@ -95,6 +100,9 @@ public class UtilitiesEnhanced {
 
         FireReady = hwMap.get(TouchSensor.class, "FireReady");
 
+        blinkin = hwMap.get(RevBlinkinLedDriver.class, "blinkin");
+       // blinkin.setPattern(RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE);
+
         PIDFCoefficients pidfCoefficients =
                 new PIDFCoefficients(83, 0, 0, 13.699);  // F 13.699 p: 83
         Shooter1.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfCoefficients);
@@ -139,6 +147,12 @@ public class UtilitiesEnhanced {
         initOdometry(hwMap);
 
         driveTimer.reset();
+    }
+    public void setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern newPattern) {
+        if (blinkin != null && newPattern != null && newPattern != currentPattern) {
+            blinkin.setPattern(newPattern);
+            currentPattern = newPattern;
+        }
     }
 
     /**
@@ -294,6 +308,7 @@ public class UtilitiesEnhanced {
         }
         return result.getTx();
     }
+
 
 
     public void updatePipelineMenu(boolean dpadUp, boolean dpadDown) {

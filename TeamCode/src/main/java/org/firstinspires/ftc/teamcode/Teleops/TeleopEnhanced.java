@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Teleops;
 
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
@@ -17,6 +18,8 @@ public class TeleopEnhanced extends OpMode {
     private boolean slingerReachedForShot = false;
     double Velocity;
     boolean Undertempo;
+double gateOpenPos = 0.69;
+double gateClosePos = 0.07;
 
     UtilitiesEnhanced utils = new UtilitiesEnhanced();
     UtilitiesEnhanced.RelativeTagEstimate tagEstimate;
@@ -25,8 +28,9 @@ public class TeleopEnhanced extends OpMode {
     public void init() {
         utils.init(hardwareMap, "FALSE");
 
-        utils.SetGate(0.07);
-        utils.SetSweep(0.1);
+       // utils.SetGate(0.07);
+        utils.SetGate(gateClosePos);
+        utils.SetSweep(0.095);
     }
 
     @Override
@@ -43,8 +47,10 @@ public class TeleopEnhanced extends OpMode {
         telemetry.addLine("\n---> DPAD_UP = RED");
         telemetry.addLine("---> DPAD_DOWN = BLUE");
         if (utils.getCurrentPipeline() == 2) {
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
             selection = "RED";
         } else {
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
             selection = "BLUE";
         }
 
@@ -83,6 +89,7 @@ public class TeleopEnhanced extends OpMode {
         // Update Pinpoint odometry & relative tag tracking once per loop
         tagEstimate = utils.updateRelativeTagTracking();
 
+
         boolean aPressed = gamepad1.a || gamepad2.a;
         if (aPressed && !prevA) {
             UseOdometry = !UseOdometry;
@@ -115,21 +122,34 @@ public class TeleopEnhanced extends OpMode {
             utils.SetShooterVelocity(Velocity); // Turret power
         }
 
+        if(utils.IsAligned() && utils.isTurretAtSpeed(Velocity)) {
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        } else {utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);}
+
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
+           // utils.SetGate(0.74);
+            //utils.SetGate(0.69);
+            utils.SetGate(gateOpenPos);
             AlignToHive();
-            utils.SetGate(0.79);
 
             if (utils.SlingerUp()) {
                 slingerReachedForShot = true;
             }
 
-            if (slingerReachedForShot && (utils.IsAligned() || gamepad1.left_trigger > 0.1) ) {
+            if (!slingerReachedForShot) {
+                // Slinger is not up yet: prep / reverse gently
+                utils.Setintake(-0.05, -0.05);
+                utils.SetFeeder(-0.8);
+            } else if (utils.IsAligned() || gamepad1.left_trigger > 0.1) {
+                // Slinger is up and aligned (or manual override): fire
                 utils.Setintake(0.7, 0.36); // shooting speed adjust
                 utils.SetFeeder(1.0);
             } else {
+                // Slinger is up, waiting for alignment
                 utils.Setintake(0.0, 0.0);
                 utils.SetFeeder(0.0);
             }
+
         } else {
             slingerReachedForShot = false;
 
@@ -137,21 +157,23 @@ public class TeleopEnhanced extends OpMode {
                 utils.SetSweep(0.92);
                 utils.Setintake(0.7, 0.36);
                 utils.SetFeeder(0.0);
-                utils.SetGate(0.035);
+               // utils.SetGate(0.035);
+                utils.SetGate(gateClosePos);
+
             } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) { // intake
                 utils.Setintake(0.7, 0.36);
                 utils.SetFeeder(0.0);
-                utils.SetGate(0.035);
+                utils.SetGate(gateClosePos);
                 utils.SetSweep(0.07);
             } else if (gamepad1.left_bumper || gamepad2.right_trigger > 0.1) {
                 utils.Setintake(-0.5, -0.5);
                 utils.SetFeeder(-1.0);
-                utils.SetGate(0.035);
+                utils.SetGate(gateClosePos);
                 utils.SetSweep(0.07);
             }else {
                 utils.Setintake(0.0, 0.0);
-                utils.SetFeeder(0.0);
-                utils.SetGate(0.035);
+                utils.SetFeeder(-0.1);
+                utils.SetGate(gateClosePos);
                 utils.SetSweep(0.07);
             }
         }

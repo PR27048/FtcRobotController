@@ -109,7 +109,8 @@ public class RedHiveUp extends OpMode {
     private final ElapsedTime shotTimer = new ElapsedTime();
     private final ElapsedTime pathTimer = new ElapsedTime();
     private double pathTimeout = 0;
-
+    double gateOpenPos = 0.69;
+    double gateClosePos = 0.07;
     private Path firstPath;
     private Path secondPath;
     private Path thirdPath;
@@ -189,12 +190,24 @@ public class RedHiveUp extends OpMode {
         feeding = false;
         shotTimer.reset();
     }
+    private void updateShooterVelocity() {
+        // HiveUp() null-checks the Limelight result, GetDistance() does not
+        if (utilities.HiveUp()) {
+            double x = utilities.GetDistance();
 
+            if (!Double.isNaN(x) && x > 0) {
+                // velocity = 1450; //velocityFromDistance(x);
+            }
+        }
+        //velocity = FALLBACK_VELOCITY;
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+    }
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
-        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-        utilities.SetGate(0.79);
-
+        updateShooterVelocity();
+        //utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+       // utilities.SetGate(0.79);
+        utilities.SetGate(gateOpenPos);
         if (!feeding) {
             if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
                 feeding = true;
@@ -222,7 +235,8 @@ public class RedHiveUp extends OpMode {
     private void stopShooting() {
         utilities.Setintake(0.0, 0.0);
         utilities.SetFeeder(0.0);
-        utilities.SetGate(0.07);
+        utilities.SetGate(gateClosePos);
+       // utilities.SetGate(0.08);
         utilities.SetShooterVelocity(0);
     }
 
@@ -232,8 +246,7 @@ public class RedHiveUp extends OpMode {
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
         utilities.SetPipeline(RED_PIPELINE);
-        utilities.SetGate(0.07);
-
+        utilities.SetGate(gateClosePos);
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
 
@@ -274,12 +287,12 @@ public class RedHiveUp extends OpMode {
 
     @Override
     public void loop() {
-        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+
         // Refresh all hub sensor/encoder data once at the start of the loop
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
-
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
         follower.update();
 
         switch (pathState) {

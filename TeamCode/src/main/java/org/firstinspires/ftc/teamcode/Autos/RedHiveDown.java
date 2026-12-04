@@ -6,6 +6,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -97,7 +98,8 @@ public class RedHiveDown extends OpMode {
     private boolean feeding = false;
     private int wiggleStep = 0;
     private List<LynxModule> allHubs;
-
+    double gateOpenPos = 0.69;
+    double gateClosePos = 0.07;
     public Path path1() {
         return Paths.line(start, point1).linear(start, point1);
     }
@@ -153,15 +155,15 @@ public class RedHiveDown extends OpMode {
     }
     private void updateShooterVelocity() {
         // HiveUp() null-checks the Limelight result, GetDistance() does not
-       /* if (utilities.HiveUp()) {
+        if (utilities.HiveUp()) {
             double x = utilities.GetDistance();
 
             if (!Double.isNaN(x) && x > 0) {
                 velocity = 1450; //velocityFromDistance(x);
             }
-        }*/
-        velocity = 1470;
-        utilities.SetShooterVelocity(velocity);
+        }
+       // velocity = FALLBACK_VELOCITY;
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
     }
 
     private void beginShot() {
@@ -173,7 +175,7 @@ public class RedHiveDown extends OpMode {
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
         updateShooterVelocity();
-        utilities.SetGate(0.79);
+        utilities.SetGate(gateOpenPos);
 
         if (!feeding) {
             if (utilities.isTurretAtSpeed(velocity) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
@@ -202,7 +204,7 @@ public class RedHiveDown extends OpMode {
     private void stopShooting() {
         utilities.Setintake(0.0, 0.0);
         utilities.SetFeeder(0.0);
-        utilities.SetGate(0.07);
+        utilities.SetGate(gateClosePos);
         utilities.SetShooterVelocity(0);
     }
 
@@ -212,7 +214,7 @@ public class RedHiveDown extends OpMode {
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
         utilities.SetPipeline(RED_PIPELINE);
-        utilities.SetGate(0.07);
+        utilities.SetGate(gateClosePos);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -251,6 +253,8 @@ public class RedHiveDown extends OpMode {
 
     @Override
     public void loop() {
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+
         // Refresh all hub sensor/encoder data once at the start of the loop
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
