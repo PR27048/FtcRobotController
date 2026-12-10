@@ -12,17 +12,15 @@ public class TeleopEnhanced extends OpMode {
     double kP = 0.026; // autotracking tune value
 
     private boolean initprevup = false;
-    private boolean prevA = false;
     private boolean UseOdometry = true;
     private boolean initprevdown = false;
     private boolean slingerReachedForShot = false;
     double Velocity;
     boolean Undertempo;
-double gateOpenPos = 0.8;
-double gateClosePos = 0.08;
+    double gateOpenPos = 0.8;
+    double gateClosePos = 0.08;
 
     UtilitiesEnhanced utils = new UtilitiesEnhanced();
-    UtilitiesEnhanced.RelativeTagEstimate tagEstimate;
 
     @Override
     public void init() {
@@ -62,44 +60,28 @@ double gateClosePos = 0.08;
     public void AlignToHive() {
         if (utils.IsAligned()) {
             rotate = 0.0;
-            return;
-        }
-
-        if (utils.HiveUp()) {
-            rotate = utils.TX() * kP;
-        } else if (tagEstimate != null && tagEstimate.valid && UseOdometry) {
-            // Limelight lost sight: steer using odometry-tracked bearing to tag
-            // Flip sign here if your chassis turns the opposite direction
-
-            rotate = -tagEstimate.tagBearingDeg * kP;
         } else {
-            rotate = gamepad1.right_stick_x * 2.25;
-        }
+            if (utils.TX() == 0) {
+                rotate = gamepad1.right_stick_x * 2.25;
+            } else {
+                rotate = utils.TX() * kP;
+            }
 
-        rotate = Range.clip(rotate, -0.4, 0.4);
+            rotate = Math.max(-0.4, Math.min(0.4, rotate));
+        }
     }
 
     @Override
     public void start() {
-        utils.SetShooterVelocity(1450); // Turret power
+        //utils.SetShooterVelocity(1450); // Turret power
     }
 
     @Override
     public void loop() {
         // Update Pinpoint odometry & relative tag tracking once per loop
-        tagEstimate = utils.updateRelativeTagTracking();
-
-
-        boolean aPressed = gamepad1.a || gamepad2.a;
-        if (aPressed && !prevA) {
-            UseOdometry = !UseOdometry;
-        }
-        prevA = aPressed;
 
         double x = utils.GetDistance();
-        if (x <= 0.0 && tagEstimate != null && tagEstimate.valid) {
-            x = tagEstimate.tagDistance;
-        }
+
 
 
 
@@ -118,34 +100,41 @@ double gateClosePos = 0.08;
                     1430, 1500
             );
 
-            Velocity += 20; // change equations
-            utils.SetShooterVelocity(Velocity); // Turret power
+            Velocity += 40; // change equations
+            //utils.SetShooterVelocity(Velocity); // Turret power
         }
 
         if(utils.IsAligned() && utils.isTurretAtSpeed(Velocity)) {
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
         } else {utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);}
 
+        if (gamepad1.aWasPressed()) {
+            utils.setOdometryPose(0,0,0);
+        }
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
            // utils.SetGate(0.74);
+
             //utils.SetGate(0.69);
             utils.SetGate(gateOpenPos);
+            utils.SetShooterVelocity(Velocity);
+
             AlignToHive();
 
             if (utils.SlingerUp()) {
                 slingerReachedForShot = true;
+
+
             }
 
             if (!slingerReachedForShot) {
                 // Slinger is not up yet: prep / reverse gently
                 utils.Setintake(-0.05, -0.05);
                 utils.SetFeeder(-0.8);
-            } else if (utils.IsAligned() || gamepad1.left_trigger > 0.1) {
+            } else if ((utils.IsAligned() && utils.isTurretAtSpeed(Velocity)) || gamepad1.left_trigger > 0.1) {
                 // Slinger is up and aligned (or manual override): fire
-                utils.Setintake(0.7, 0.36); // shooting speed adjust
+                utils.Setintake(0.7, 0.74); // shooting speed adjust
                 utils.SetFeeder(1.0);
             } else {
-                // Slinger is up, waiting for alignment
                 utils.Setintake(0.0, 0.0);
                 utils.SetFeeder(0.0);
             }
@@ -172,6 +161,7 @@ double gateClosePos = 0.08;
                 utils.SetSweep(0.07);
             }else {
                 utils.Setintake(0.0, 0.0);
+                utils.SetShooterVelocity(0.0);
                 utils.SetFeeder(-0.1);
                 utils.SetGate(gateClosePos);
                 utils.SetSweep(0.07);
@@ -184,23 +174,16 @@ double gateClosePos = 0.08;
 
         // Telemetry updates
         //telemetry.addData("tx:", utils.TX());
-        telemetry.addData("aligned?:", utils.IsAligned());
-        telemetry.addData("Using Odometry:", UseOdometry);
-       // telemetry.addData("Distance:", x);
-        //telemetry.addData("Tag Track Valid:", tagEstimate != null && tagEstimate.valid);
-        //telemetry.addData("Fresh LL Lock:", tagEstimate != null && tagEstimate.fromFreshLimelight);
-       /* if (tagEstimate != null && tagEstimate.valid) {
-            telemetry.addData("Moved Fwd / Left (in):", "%.1f / %.1f",
-                    tagEstimate.movedForward, tagEstimate.movedLeft);
-            telemetry.addData("Moved Heading (deg):", "%.1f", tagEstimate.movedHeadingDeg);
-            telemetry.addData("Tag Rel Fwd / Left (in):", "%.1f / %.1f",
-                    tagEstimate.tagRelForward, tagEstimate.tagRelLeft);
-            telemetry.addData("Tag Bearing (deg):", "%.1f", tagEstimate.tagBearingDeg);
-        }*/
-        telemetry.addData("Commanded Velocity:", Velocity);
-        telemetry.addData("Actual Velocity", utils.getTurretVelocity());
-        telemetry.addData("Running low:", Undertempo);
+        //telemetry.addData("aligned?:", utils.IsAligned());
+        //telemetry.addData("Using Odometry:", UseOdometry);
+        //telemetry.addData("Commanded Velocity:", Velocity);
+        //telemetry.addData("Actual Velocity", utils.getTurretVelocity());
+        //telemetry.addData("Running low:", Undertempo)
+        // ;
+        double[] reading = utils.OdometryReading();
+        telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
         telemetry.update();
+
     }
 
     @Override

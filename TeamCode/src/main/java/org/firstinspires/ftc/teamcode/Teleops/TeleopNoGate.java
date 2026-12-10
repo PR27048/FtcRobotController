@@ -33,8 +33,6 @@ public class TeleopNoGate extends OpMode {
     boolean Undertempo;
 
     UtilitiesEnhanced utils = new UtilitiesEnhanced();
-    UtilitiesEnhanced.RelativeTagEstimate tagEstimate;
-
     @Override
     public void init() {
         utils.init(hardwareMap, "FALSE");
@@ -69,24 +67,7 @@ public class TeleopNoGate extends OpMode {
         utils.updatePipelineMenu(upPressed, downPressed);
     }
 
-    public void AlignToHive() {
-        if (utils.IsAligned()) {
-            rotate = 0.0;
-            return;
-        }
 
-        if (utils.HiveUp()) {
-            rotate = utils.TX() * kP;
-        } else if (tagEstimate != null && tagEstimate.valid && UseOdometry) {
-            // Limelight lost sight: steer using odometry-tracked bearing to tag
-            // Flip sign here if your chassis turns the opposite direction
-            rotate = -tagEstimate.tagBearingDeg * kP;
-        } else {
-            rotate = gamepad1.right_stick_x * 2.25;
-        }
-
-        rotate = Range.clip(rotate, -0.4, 0.4);
-    }
 
     @Override
     public void start() {
@@ -96,7 +77,6 @@ public class TeleopNoGate extends OpMode {
     @Override
     public void loop() {
         // Update Pinpoint odometry & relative tag tracking once per loop
-        tagEstimate = utils.updateRelativeTagTracking();
 
         boolean aPressed = gamepad1.a || gamepad2.a;
         if (aPressed && !prevA) {
@@ -105,9 +85,7 @@ public class TeleopNoGate extends OpMode {
         prevA = aPressed;
 
         double x = utils.GetDistance();
-        if (x <= 0.0 && tagEstimate != null && tagEstimate.valid) {
-            x = tagEstimate.tagDistance;
-        }
+
 
         forward = gamepad1.left_stick_y;
         strafe  = gamepad1.left_stick_x;
@@ -137,7 +115,6 @@ public class TeleopNoGate extends OpMode {
         }
 
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
-            AlignToHive();
 
             // Feeder acts as the gate: wait once for the shooter to reach speed, then keep feeding
             // while the trigger is held (speed dips after each pollen, the shooter PID recovers)
