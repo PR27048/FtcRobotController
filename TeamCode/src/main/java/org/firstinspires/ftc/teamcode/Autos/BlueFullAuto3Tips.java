@@ -25,22 +25,12 @@ import java.util.List;
  * side the tag faces tips the hive, and then the tag faces the other side. If the camera can't
  * see the tag from a side we just threw from, the hive has tipped, so go to the other side.
  *
- * Hive tip checks:
- *   - While the robot throws (once feeding has started) and for TIP_CHECK_TIME after, the camera
- *     watches the tag. Tag seen, then lost for HIVE_LOST_TIME = the hive tipped. The throw stops
- *     right away (no pollen thrown into a tipped hive) and the tip is counted.
- *   - Camera check when the robot reaches a throw spot:
- *       tag seen                               -> hive faces us, throw
- *       not seen, we threw from here last time -> it tipped after we left, count it, go to the other side
- *       not seen, we just came from the other side -> throw anyway (same as BlueFullStart)
- *   - A tip is counted only when the side the hive faces changes, so a tip is never counted twice.
- *
  * Order (hive tipping on time each throw = 3 tips):
  *  1. Throw preloaded pollen into the hive from the start position (top).       -> tip 1
  *  2. Pick up pollen from the top corner flower bed, camera check at the top throw spot,
  *     hive tipped -> drive to the other (bottom) side and throw.                 -> tip 2
  *     (hive still standing at the top check -> throw at the top first, like BlueFullStart)
- *  3. Grab pollen from the bottom flower (BlueHiveDown pickup + wiggle).
+ *  3. Grab pollen from the bottom flower (BlueHiveDown pickup + wiggle), camera check:
  *       hive did NOT tip -> throw again on the bottom side (BlueHiveDown throw spot)
  *       hive tipped      -> carry it back and throw from the start position      -> tip 3
  *  4. Park.
@@ -48,9 +38,29 @@ import java.util.List;
  *  (BlueHiveUp), then throw from the start position.
  *  Time check: at PARK_TIME (26 s) whatever the robot is doing stops and it parks.
  *
- * Top -> bottom with pollen uses the BlueFullStart "hive tipped" route
- * (top throw -> point9 -> point10 -> point11 -> point12) with the same timeouts.
- * Bottom -> top uses point10 -> point9 -> start position.
+ * Hive tip checks:
+ *   - The camera is read once per loop (hiveVisible) and the time it last saw the tag is kept.
+ *   - While throwing (once feeding) and for TIP_CHECK_TIME after: tag seen, then gone for
+ *     HIVE_LOST_TIME = tipped. The throw stops at once and the tip is counted.
+ *   - At a throw spot: tag seen in the last APPROACH_SEEN_TIME (also while driving in) -> throw
+ *     straight away. Not seen and we threw from here last time -> it tipped, go to the other side.
+ *     Not seen and we just came from the other side -> throw anyway (same as BlueFullStart).
+ *   - After the bottom flower pickup the sweep-in wait doubles as a camera check.
+ *   - A tip is counted only when the side the hive faces changes, never twice.
+ *
+ * SPEED-UPS compared with the first version (same poses):
+ *   - via(...) waypoints: the robot drives THROUGH in-between points without stopping. The next
+ *     path starts once it is within PASS_THROUGH_DISTANCE of the point. leg(...) points (throw
+ *     spots, flowers, park) still stop exactly.
+ *   - Dropped the 0.06 in corner "back off" move (point3 -> point4), up to 1 s saved.
+ *   - CORNER_WAIT 1.5 -> 0.75 s: the drive back to the throw spot already gives the hive time
+ *     to settle before the camera check.
+ *   - Wiggle 5 moves x 0.6 s -> 3 moves x 0.4 s.
+ *   - SWEEP_WAIT 1.5 -> 0.5 s.
+ *   - No tip-check wait after a bottom throw when the next move is the bottom flower anyway
+ *     (the check happens during the pickup). TIP_CHECK_TIME 0.75 -> 0.4 s elsewhere.
+ *   - CAMERA_CHECK_TIME 0.5 -> 0.3 s, and the camera already looks while driving in.
+ *   - Shooter spins up while driving to every throw spot.
  */
 @Autonomous(name = "BlueFullAuto3Tips")
 public class BlueFullAuto3Tips extends OpMode {
@@ -63,7 +73,6 @@ public class BlueFullAuto3Tips extends OpMode {
     private final Pose topBackOff = poseFactory.of(84.2199, 126.5229, 90);          // point1
     private final Pose topCornerLineUp = poseFactory.of(131.8313, 126.4145, 90);    // point2
     private final Pose topCorner = poseFactory.of(132.6, 132.9, 90);                // point3
-    private final Pose topCornerOut = poseFactory.of(132.6561, 132.9, 90);          // point4
     private final Pose topThrow = poseFactory.of(84.1008, 132.9, 90);               // point5
     private final Pose flowerLineUp = poseFactory.of(120.6741, 96.8176, 0);         // point6
     private final Pose flower = poseFactory.of(125.65, 96.879, 2);                  // point7
@@ -88,8 +97,9 @@ public class BlueFullAuto3Tips extends OpMode {
     private final Pose bottomThrowLane = poseFactory.of(82.0858, 15.7838, 270);    // point5
     private final Pose bottomPollenThrow = poseFactory.of(82.0759, 9.532, 270);    // point6
 
-    private final Pose[] flowerWiggle = {flowerWiggleA, flowerWiggleB, flowerWiggleA, flowerWiggleB, flower};
-    private final Pose[] bottomWiggle = {bottomWiggleA, bottomWiggleB, bottomWiggleA, bottomWiggleB, bottomPollen};
+    // Wiggle: one side, other side, back to the middle
+    private final Pose[] flowerWiggle = {flowerWiggleA, flowerWiggleB, flower};
+    private final Pose[] bottomWiggle = {bottomWiggleA, bottomWiggleB, bottomPollen};
 
     // ---------- tune values ----------
     private static final int TARGET_TIPS = 3;
@@ -97,15 +107,17 @@ public class BlueFullAuto3Tips extends OpMode {
     private static final int BLUE_PIPELINE = 3;
     private static final double FALLBACK_VELOCITY = 1460;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // s to wait for shooter to reach speed
-    private static final double FEED_TIME = 3.0;           // s to feed pollen into the shooter
-    private static final double CORNER_WAIT = 1.5;         // s in the corner, intake running, hive settles
-    private static final double SWEEP_WAIT = 1.5;          // s to hold while the sweep moves in
+    private static final double FEED_TIME = 2.5;           // s to feed pollen (biggest time left, see notes)
+    private static final double CORNER_WAIT = 0.75;        // s in the corner, intake running
+    private static final double SWEEP_WAIT = 0.5;          // s to hold while the sweep moves in
     private static final double SWEEP_OUT = 0.92;
     private static final double SWEEP_IN = 0.07;
-    private static final double CAMERA_CHECK_TIME = 0.5;   // s to look for the hive at a throw spot
+    private static final double CAMERA_CHECK_TIME = 0.3;   // s to look for the hive at a throw spot
+    private static final double APPROACH_SEEN_TIME = 0.25; // s, tag seen this recently = hive faces us
     private static final double HIVE_LOST_TIME = 0.3;      // s the tag must be gone to call it tipped (camera flicker)
-    private static final double TIP_CHECK_TIME = 0.75;     // s to watch for a tip after the throw finishes
-    private static final double WIGGLE_TIMEOUT = 0.6;      // s max per wiggle move
+    private static final double TIP_CHECK_TIME = 0.4;      // s to watch for a tip after the throw finishes
+    private static final double WIGGLE_TIMEOUT = 0.4;      // s max per wiggle move
+    private static final double PASS_THROUGH_DISTANCE = 4.0; // in, via() points: start the next path this close
     private static final double PARK_LEG_TIMEOUT = 3.0;
     private static final double FIELD_MID_Y = 70.75;
 
@@ -115,17 +127,23 @@ public class BlueFullAuto3Tips extends OpMode {
     }
 
     private enum State {
-        PRELOAD_THROW, TO_CORNER, CORNER_IN, CORNER_WAIT,
+        PRELOAD_THROW, TO_CORNER, CORNER_WAIT,
         TRAVEL, HIVE_CHECK, THROW, TIP_CHECK,
         PICKUP_APPROACH, PICKUP_IN, PICKUP_WIGGLE, PICKUP_OUT, PICKUP_SWEEP_IN,
         PARK, DONE
     }
 
     // One move in a route. timeout <= 0 means work it out from the distance.
+    // passThrough = drive through this point without stopping (only if it is not the last leg).
     private static class Leg {
         final Pose to;
         final double timeout;
-        Leg(Pose to, double timeout) { this.to = to; this.timeout = timeout; }
+        final boolean passThrough;
+        Leg(Pose to, double timeout, boolean passThrough) {
+            this.to = to;
+            this.timeout = timeout;
+            this.passThrough = passThrough;
+        }
     }
 
     private Follower follower;
@@ -133,14 +151,18 @@ public class BlueFullAuto3Tips extends OpMode {
     private final ElapsedTime timer = new ElapsedTime();
     private final ElapsedTime shotTimer = new ElapsedTime();
     private final ElapsedTime pathTimer = new ElapsedTime();
-    private final ElapsedTime hiveLostTimer = new ElapsedTime();
     private double pathTimeout = 0;
     private List<LynxModule> allHubs;
 
     // route runner
     private Leg[] route = new Leg[0];
     private int routeIndex = 0;
+    private Leg currentLeg;
     private Pose lastPose;          // planned end of the last leg started
+
+    // camera, read once per loop
+    private boolean hiveVisible = false;
+    private double lastSeenTime = -100;
 
     // state
     private State state = State.PRELOAD_THROW;
@@ -170,12 +192,18 @@ public class BlueFullAuto3Tips extends OpMode {
 
     // ---------- driving ----------
 
+    // Stop exactly at this point
     private Leg leg(Pose to, double timeout) {
-        return new Leg(to, timeout);
+        return new Leg(to, timeout, false);
     }
 
     private Leg leg(Pose to) {
-        return new Leg(to, -1);
+        return new Leg(to, -1, false);
+    }
+
+    // Drive through this point without stopping
+    private Leg via(Pose to) {
+        return new Leg(to, -1, true);
     }
 
     private double autoTimeout(Pose from, Pose to) {
@@ -200,16 +228,28 @@ public class BlueFullAuto3Tips extends OpMode {
     }
 
     private void nextLeg() {
-        Leg l = route[routeIndex++];
+        currentLeg = route[routeIndex++];
         Pose from = lastPose;
-        double timeout = l.timeout > 0 ? l.timeout : autoTimeout(from, l.to);
-        followPath(Paths.line(from, l.to).linear(from, l.to), timeout);
-        lastPose = l.to;
+        double timeout = currentLeg.timeout > 0 ? currentLeg.timeout : autoTimeout(from, currentLeg.to);
+        followPath(Paths.line(from, currentLeg.to).linear(from, currentLeg.to), timeout);
+        lastPose = currentLeg.to;
+    }
+
+    // Leg finished: path done, or close enough to a via() point that is not the last one
+    private boolean legDone() {
+        if (currentLeg.passThrough && routeIndex < route.length) {
+            Pose here = follower.pose();
+            double dist = Math.hypot(here.x() - currentLeg.to.x(), here.y() - currentLeg.to.y());
+            if (dist <= PASS_THROUGH_DISTANCE) {
+                return true;
+            }
+        }
+        return pathDone();
     }
 
     // true once every leg of the route is finished
     private boolean routeDone() {
-        if (!pathDone()) {
+        if (!legDone()) {
             return false;
         }
         if (routeIndex < route.length) {
@@ -277,17 +317,13 @@ public class BlueFullAuto3Tips extends OpMode {
 
     // ---------- hive tip checks ----------
 
-    // Call every loop while watching the hive
-    private void updateTipWatch() {
-        if (utilities.HiveUp()) {
-            sawHive = true;
-            hiveLostTimer.reset();
-        }
+    private boolean seenWithin(double seconds) {
+        return matchTimer.seconds() - lastSeenTime <= seconds;
     }
 
-    // Tag was seen, then gone for HIVE_LOST_TIME
+    // Tag was seen during this throw, then gone for HIVE_LOST_TIME
     private boolean hiveTipped() {
-        return sawHive && hiveLostTimer.seconds() >= HIVE_LOST_TIME;
+        return sawHive && !seenWithin(HIVE_LOST_TIME);
     }
 
     // Count a tip only when the side the hive faces changes
@@ -309,11 +345,22 @@ public class BlueFullAuto3Tips extends OpMode {
 
     private void beginThrow() {
         lastThrowSide = atSide;
-        sawHive = false;
-        hiveLostTimer.reset();
-        updateTipWatch();
+        sawHive = hiveVisible;
         beginShot();
         state = State.THROW;
+    }
+
+    // Throw finished (or stopped because the hive tipped)
+    private void afterThrow() {
+        hasPollen = false;
+        stopShooting();
+        if (atSide == Side.BOTTOM && !bottomPollenUsed) {
+            // The next move is the bottom flower either way, the camera check happens there
+            decideNext();
+        } else {
+            timer.reset();
+            state = State.TIP_CHECK;
+        }
     }
 
     // ---------- what to do next ----------
@@ -330,13 +377,11 @@ public class BlueFullAuto3Tips extends OpMode {
             if (hiveFacing == atSide) {
                 beginHiveCheck(atSide); // look again and throw
             } else if (hiveFacing == Side.BOTTOM) {
-                startTravel(Side.BOTTOM,
-                        // BlueFullStart hive-tipped route, same timeouts
-                        leg(topSafe, 3.0), leg(bottomLane, 1.0), leg(bottomApproach, 1.0), leg(bottomThrow, 1.5));
+                // BlueFullStart hive-tipped route, driving through the in-between points
+                startTravel(Side.BOTTOM, via(topSafe), via(bottomLane), via(bottomApproach), leg(bottomThrow, 1.5));
             } else {
                 // same route in reverse, throw from the start position
-                startTravel(Side.TOP,
-                        leg(bottomApproach), leg(bottomLane), leg(topSafe), leg(start));
+                startTravel(Side.TOP, via(bottomApproach), via(bottomLane), via(topSafe), leg(start));
             }
             return;
         }
@@ -358,17 +403,16 @@ public class BlueFullAuto3Tips extends OpMode {
         if (pickupAtBottom) {
             if (hiveFacing == Side.BOTTOM) {
                 // hive did not tip: throw again on the bottom side (BlueHiveDown)
-                startTravel(Side.BOTTOM, leg(bottomThrowLane, 1.5), leg(bottomPollenThrow, 1.5));
+                startTravel(Side.BOTTOM, via(bottomThrowLane), leg(bottomPollenThrow, 1.5));
             } else {
                 // hive tipped: carry it back and throw from the start position
-                startTravel(Side.TOP, leg(bottomLane), leg(topSafe), leg(start));
+                startTravel(Side.TOP, via(bottomLane), via(topSafe), leg(start));
             }
         } else {
             if (hiveFacing == Side.TOP) {
                 startTravel(Side.TOP, leg(start));
             } else {
-                startTravel(Side.BOTTOM,
-                        leg(topSafe), leg(bottomLane, 1.0), leg(bottomApproach, 1.0), leg(bottomThrow, 1.5));
+                startTravel(Side.BOTTOM, via(topSafe), via(bottomLane), via(bottomApproach), leg(bottomThrow, 1.5));
             }
         }
     }
@@ -391,7 +435,7 @@ public class BlueFullAuto3Tips extends OpMode {
         if (atSide == Side.TOP) {
             startRoute(leg(flowerLineUp, 3.0));
         } else {
-            startRoute(leg(bottomApproach), leg(bottomLane), leg(topSafe), leg(flowerLineUp));
+            startRoute(via(bottomApproach), via(bottomLane), via(topSafe), leg(flowerLineUp));
         }
         state = State.PICKUP_APPROACH;
     }
@@ -405,7 +449,7 @@ public class BlueFullAuto3Tips extends OpMode {
         pickupAtBottom = true;
 
         if (atSide == Side.TOP) {
-            startRoute(leg(topSafe, 3.0), leg(bottomLane), leg(bottomPollenLineUp));
+            startRoute(via(topSafe), via(bottomLane), leg(bottomPollenLineUp));
         } else {
             startRoute(leg(bottomPollenLineUp, 2.0));
         }
@@ -427,7 +471,7 @@ public class BlueFullAuto3Tips extends OpMode {
                 startRoute(leg(flowerOut, 1.5), leg(topPark, PARK_LEG_TIMEOUT));
             } else if (here.y() > topSafe.y() + 5.0) {
                 // straight from the top to park would hit the hive, go round through point9
-                startRoute(leg(topSafe, PARK_LEG_TIMEOUT), leg(topPark, PARK_LEG_TIMEOUT));
+                startRoute(via(topSafe), leg(topPark, PARK_LEG_TIMEOUT));
             } else {
                 startRoute(leg(topPark, PARK_LEG_TIMEOUT));
             }
@@ -475,13 +519,13 @@ public class BlueFullAuto3Tips extends OpMode {
     @Override
     public void start() {
         matchTimer.reset();
+        lastSeenTime = -100;
         lastPose = start;
         atSide = Side.TOP;
         hiveFacing = Side.TOP;
         lastThrowSide = Side.TOP;
         hasPollen = true;
         sawHive = false;
-        hiveLostTimer.reset();
         utilities.SetShooterVelocity(FALLBACK_VELOCITY);
         beginShot();
         state = State.PRELOAD_THROW;
@@ -495,6 +539,12 @@ public class BlueFullAuto3Tips extends OpMode {
         utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
         follower.update();
 
+        // Camera: read once per loop, remember when the tag was last seen
+        hiveVisible = utilities.HiveUp();
+        if (hiveVisible) {
+            lastSeenTime = matchTimer.seconds();
+        }
+
         // Time check: at 26 s stop whatever is going on and park
         if (state != State.PARK && state != State.DONE && matchTimer.seconds() >= PARK_TIME) {
             startPark(PARK_TIME + " s reached");
@@ -502,7 +552,9 @@ public class BlueFullAuto3Tips extends OpMode {
 
         switch (state) {
             case PRELOAD_THROW: { // throw preloaded pollen from the start pose, watch for a tip
-                updateTipWatch();
+                if (hiveVisible) {
+                    sawHive = true;
+                }
                 boolean tippedNow = feeding && hiveTipped();
                 if (tippedNow) {
                     stopShooting();
@@ -510,43 +562,40 @@ public class BlueFullAuto3Tips extends OpMode {
                 }
                 if (tippedNow || updateShot()) {
                     hasPollen = false;
-                    startRoute(leg(topBackOff, 1.5), leg(topCornerLineUp, 3.0));
+                    startRoute(via(topBackOff), leg(topCornerLineUp, 3.0));
                     state = State.TO_CORNER;
                 }
                 break;
             }
 
-            case TO_CORNER: // backed off and strafed to the corner, drive in with intake on
+            case TO_CORNER: // strafed to the corner, drive in with intake on
                 if (routeDone()) {
-                    utilities.Setintake(0.7, 0.4);
-                    startRoute(leg(topCorner, 1.5));
-                    state = State.CORNER_IN;
+                    if (currentLeg.to == topCornerLineUp) {
+                        utilities.Setintake(0.7, 0.4);
+                        startRoute(leg(topCorner, 1.5));
+                    } else {
+                        timer.reset();
+                        state = State.CORNER_WAIT;
+                    }
                 }
                 break;
 
-            case CORNER_IN:
-                if (routeDone()) {
-                    timer.reset();
-                    state = State.CORNER_WAIT;
-                }
-                break;
-
-            case CORNER_WAIT: // a tipping hive settles, intake keeps grabbing
+            case CORNER_WAIT: // intake keeps grabbing
                 if (timer.seconds() >= CORNER_WAIT) {
                     utilities.Setintake(0.0, 0.0);
                     hasPollen = true;
-                    startTravel(Side.TOP, leg(topCornerOut, 1.0), leg(topThrow, 3.0));
+                    startTravel(Side.TOP, leg(topThrow, 3.0));
                 }
                 break;
 
-            case TRAVEL: // drive to a throw spot, shooter spins up on the way
+            case TRAVEL: // drive to a throw spot, shooter spins up and camera looks on the way
                 if (routeDone()) {
                     beginHiveCheck(travelSide);
                 }
                 break;
 
-            case HIVE_CHECK: // camera check at the throw spot
-                if (utilities.HiveUp()) {
+            case HIVE_CHECK: // camera check at the throw spot (a sighting while driving in counts)
+                if (seenWithin(APPROACH_SEEN_TIME)) {
                     markFacing(atSide);
                     if (hasPollen) {
                         beginThrow();
@@ -568,20 +617,21 @@ public class BlueFullAuto3Tips extends OpMode {
                 break;
 
             case THROW: // throw, stop early if the hive tips
-                updateTipWatch();
+                if (hiveVisible) {
+                    sawHive = true;
+                }
                 if (feeding && hiveTipped()) {
-                    hasPollen = false;
                     markFacing(atSide.other());
-                    decideNext();
+                    afterThrow();
                 } else if (updateShot()) {
-                    hasPollen = false;
-                    timer.reset();
-                    state = State.TIP_CHECK;
+                    afterThrow();
                 }
                 break;
 
             case TIP_CHECK: // watch a little longer for the hive to tip
-                updateTipWatch();
+                if (hiveVisible) {
+                    sawHive = true;
+                }
                 if (hiveTipped()) {
                     markFacing(atSide.other());
                     decideNext();
@@ -626,8 +676,15 @@ public class BlueFullAuto3Tips extends OpMode {
                 }
                 break;
 
-            case PICKUP_SWEEP_IN:
+            case PICKUP_SWEEP_IN: // sweep moving in; at the bottom this is also the camera check
                 if (timer.seconds() >= SWEEP_WAIT) {
+                    if (pickupAtBottom) {
+                        if (seenWithin(APPROACH_SEEN_TIME)) {
+                            markFacing(Side.BOTTOM); // tag seen from the bottom: hive faces bottom
+                        } else if (lastThrowSide == Side.BOTTOM && !seenWithin(SWEEP_WAIT)) {
+                            markFacing(Side.TOP);    // we threw from the bottom and the tag is gone: tipped
+                        }
+                    }
                     utilities.Setintake(0.0, 0.0);
                     hasPollen = true;
                     startPickupReturn();
@@ -662,7 +719,7 @@ public class BlueFullAuto3Tips extends OpMode {
         telemetry.addData("Hive faces", hiveFacing);
         telemetry.addData("Robot side", atSide);
         telemetry.addData("Has pollen", hasPollen);
-        telemetry.addData("Hive seen now", utilities.HiveUp());
+        telemetry.addData("Hive seen now", hiveVisible);
         telemetry.addData("Park reason", parkReason);
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());

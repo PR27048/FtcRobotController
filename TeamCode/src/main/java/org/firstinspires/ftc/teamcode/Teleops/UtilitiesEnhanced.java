@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Teleops;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -18,6 +19,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+import java.util.List;
 
 public class UtilitiesEnhanced {
 
@@ -41,12 +44,6 @@ public class UtilitiesEnhanced {
             RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE;
 
     // Baseline captured at last valid Limelight alignment (inches & radians)
-    private static final double HIVE_X_IN = 58;
-    private static final double HIVE_Y_IN = 53;
-
-
-
-
 
     public void init(HardwareMap hwMap, String autoState) {
         FrontLeft = hwMap.get(DcMotor.class, "front_left");
@@ -223,6 +220,14 @@ public class UtilitiesEnhanced {
         return -1;
     }
 
+    public boolean LimelightBlind() {
+        LLResult result = limelight.getLatestResult();
+        if (!result.isValid()) {
+            return true;
+        } else {
+            return false;
+        }
+    }
     public double GetDistance() {
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
         if (result == null || !result.isValid()) {
@@ -287,26 +292,41 @@ public class UtilitiesEnhanced {
         Shooter2.setVelocity(velocity);
     }
 
-    public double[] OdometryReading() {
+    public int getDetectedTagId() {
+        LLResult result = limelight.getLatestResult();
+        if (result != null && result.isValid()) {
+            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+            if (fiducials != null && !fiducials.isEmpty()) {
+                return fiducials.get(0).getFiducialId();
+            }
+        }
+        return -1;
+    }
+
+
+    public double[] OdometryTracking(double HiveX, double HiveY) {
         if (pinpoint == null) {
             return new double[]{0.0, 0.0, 0.0};
         }
         pinpoint.update();
         Pose2D pose = pinpoint.getPosition();
 
-        double dx = HIVE_X_IN - pose.getX(DistanceUnit.INCH);
-        double dy = HIVE_Y_IN - pose.getY(DistanceUnit.INCH);
+        double dx = HiveX - pose.getX(DistanceUnit.INCH);
+        double dy = HiveY - pose.getY(DistanceUnit.INCH);
         double hd = pose.getHeading(AngleUnit.DEGREES);
 
         double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
 
-        double turnErrorDeg = AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
+        double turnErrorDeg = -AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
+
+
 
         //put stuff above here
         return new double[]{
                 pose.getX(DistanceUnit.INCH),
                 pose.getY(DistanceUnit.INCH),
-                pose.getHeading(AngleUnit.DEGREES)
+                pose.getHeading(AngleUnit.DEGREES),
+                turnErrorDeg
         };
 
 

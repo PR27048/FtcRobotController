@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.NewTeleops;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -13,9 +14,12 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+import java.util.List;
 
 public class UtilitiesAbsolute {
 
@@ -25,7 +29,7 @@ public class UtilitiesAbsolute {
     private TouchSensor FireReady;
 
     private RevBlinkinLedDriver blinkin;
-    private Servo Feeder, FrontalSweep, TurretServo;
+    private Servo Feeder, FrontalSweep, TurretServo1,TurretServo2;
     private ElapsedTime driveTimer = new ElapsedTime();
 
     private Limelight3A limelight;
@@ -65,7 +69,9 @@ public class UtilitiesAbsolute {
 
         Feeder = hwMap.get(Servo.class, "Feeder");
         FrontalSweep = hwMap.get(Servo.class, "FrontalSweep");
-        // TurretServo = hwMap.get(Servo.class, "TurretServo");
+        TurretServo1 = hwMap.get(Servo.class, "TurretServo");
+        TurretServo2 = hwMap.get(Servo.class, "TurretServo");
+
 
         //-----------------------------------------------------------
         HFeeder1 = hwMap.get(CRServo.class, "Hfeeder1");
@@ -207,16 +213,67 @@ public class UtilitiesAbsolute {
         Shooter2.setVelocity(velocity);
     }
 
-    public double[] AlignToHive() {
-        if (pinpoint == null) {
-            return new double[]{0.0, 0.0};
+
+
+
+    public int getDetectedTagId() {
+        LLResult result = limelight.getLatestResult();
+        if (result != null && result.isValid()) {
+            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+            if (fiducials != null && !fiducials.isEmpty()) {
+                return fiducials.get(0).getFiducialId();
+            }
         }
+        return -1;
+    }
+
+    public void SetTurretAngle(double pos) {
+        TurretServo1.setPosition(pos);
+        TurretServo2.setPosition(pos);
+    }
+    public double[] OdometryTracking(double HiveX,double HiveY) {
+        final double SERVO_MAX_DEG = 5.0 * 360.0;
+        final double TURRET_TO_SERVO_RATIO = 4.0;
+        final double SERVO_CENTER = 0.5;
+
+        if (pinpoint == null) {
+            return new double[]{0.0, 0.0, 0.0, 0.0};
+        }
+
         pinpoint.update();
         Pose2D pose = pinpoint.getPosition();
+
+        double x = pose.getX(DistanceUnit.INCH);
+        double y = pose.getY(DistanceUnit.INCH);
+        double dx = HiveX - x;
+        double dy = HiveY - y;
+        double hd = pose.getHeading(AngleUnit.DEGREES);
+
+        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
+        double turnErrorDeg = AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
+
+        if (TurretServo1 != null && TurretServo2 != null && Math.abs(turnErrorDeg) >= DEAD_ZONE_DEG) {
+            double servoAngleDeg = turnErrorDeg * TURRET_TO_SERVO_RATIO;
+            double servoPosition = SERVO_CENTER + (servoAngleDeg / SERVO_MAX_DEG);
+            servoPosition = Math.max(0.0, Math.min(1.0, servoPosition));
+
+            SetTurretAngle(servoPosition); //set turret servo position
+        }
+
         return new double[]{
-                pose.getX(DistanceUnit.INCH),
-                pose.getY(DistanceUnit.INCH)
+                x,
+                y,
+                hd,
+                turnErrorDeg
         };
+    }
+
+    public void setOdometryPose(double xInches, double yInches, double headingDegrees) {
+        if (pinpoint == null) {
+            return;
+        }
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDegrees));
+        pinpoint.update();
     }
 
 } // End of class
