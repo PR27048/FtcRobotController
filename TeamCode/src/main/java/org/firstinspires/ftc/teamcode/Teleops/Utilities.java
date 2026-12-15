@@ -274,7 +274,7 @@ public class Utilities {
     public void SetShooterVelocity(double velocity) {
 
         Shooter1.setVelocity(velocity);
-        Shooter2.setVelocity(velocity);
+//        Shooter2.setVelocity(velocity);
     }
 
 } //End of class
