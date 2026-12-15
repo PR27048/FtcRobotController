@@ -61,6 +61,62 @@ public class twoTipFullAuto extends OpMode{
 
     private int pathState = 0;
 
+    private static final double FALLBACK_VELOCITY = 1450;
+    private static final double SPINUP_TIMEOUT = 1.5;
+    private static final double FEED_TIME = 3.0;
+
+    private boolean feeding = false;
+    private final ElapsedTime shotTimer = new ElapsedTime();
+
+    private void beginShot() {
+        feeding = false;
+        shotTimer.reset();
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+    }
+
+    private boolean updateShot() {
+
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+        utilities.SetGate(0.8);
+
+        if (!feeding) {
+            if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY)
+                    || shotTimer.seconds() >= SPINUP_TIMEOUT) {
+
+                feeding = true;
+                shotTimer.reset();
+            }
+
+            return false;
+        }
+
+        if (utilities.SlingerUp()
+                && utilities.isTurretAtSpeed(FALLBACK_VELOCITY)) {
+
+            utilities.Setintake(0.7, 0.4);
+            utilities.SetFeeder(1.0);
+
+        } else {
+
+            utilities.Setintake(0, 0);
+            utilities.SetFeeder(0);
+        }
+
+        if (shotTimer.seconds() >= FEED_TIME) {
+            stopShooting();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void stopShooting() {
+        utilities.Setintake(0, 0);
+        utilities.SetFeeder(0);
+        utilities.SetGate(0.08);
+        utilities.SetShooterVelocity(0);
+    }
+
     public Path path1() {
         return Paths.line(start, path1).linear(start, path1);
     }
@@ -127,37 +183,26 @@ public class twoTipFullAuto extends OpMode{
         follower.update();
 
         switch (pathState) {
+
             case 1:
                 if (!follower.isBusy()) {
-                    timer.reset();
-                    utilities.SetGate(0.79);
-                    if(utilities.SlingerUp()) {
-                        utilities.SetShooterVelocity(1450);
-                    }else {
-                        utilities.SetShooterVelocity(0);
-                    }
+                    beginShot();
                     pathState = 2;
                     timer.reset();
                 }
                 break;
 
             case 2:
-                if (!follower.isBusy()) {
-                    if (utilities.getTurretVelocity() > 1400) {
-                        utilities.Setintake(0.7, 0.52);
-                        utilities.SetFeeder(1.0);
-                    } else {
-                        utilities.Setintake(0, 0);
-                        utilities.SetFeeder(0);
-                    }
+                if (updateShot()) {
+                    follower.follow(firstPath);
                     pathState = 3;
                     timer.reset();
                 }
                 break;
 
             case 3:
-                if (timer.seconds() >= 2) {
-                    follower.follow(firstPath);
+                if (!follower.isBusy()) {
+                    follower.follow(secondPath);
                     pathState = 4;
                     timer.reset();
                 }
@@ -165,36 +210,33 @@ public class twoTipFullAuto extends OpMode{
 
             case 4:
                 if (!follower.isBusy()) {
-                    utilities.SetShooterVelocity(0);
-                    utilities.Setintake(0.0, 0.0);
-                    utilities.SetFeeder(0.0);
-                    utilities.SetGate(0.035);
-                    follower.follow(secondPath);
+                    utilities.Setintake(0.7, 0.36);
+                    //utilities.SetSweep(0.81);
                     pathState = 5;
                     timer.reset();
                 }
                 break;
 
             case 5:
-                if (!follower.isBusy()) {
-                    utilities.Setintake(0.7, 0.36);
-                    //utilities.SetSweep(0.81);
+                if (timer.seconds() >= 1) {
+                    follower.follow(thirdPath);
                     pathState = 6;
                     timer.reset();
                 }
                 break;
 
             case 6:
-                if (timer.seconds() >= 1) {
-                    follower.follow(thirdPath);
+                if (timer.seconds() >= 2) {
+                    follower.follow(fourthPath);
                     pathState = 7;
                     timer.reset();
                 }
                 break;
 
             case 7:
-                if (timer.seconds() >= 2) {
-                    follower.follow(fourthPath);
+                if (!follower.isBusy()) {
+                    utilities.Setintake(0.0, 0.0);
+                    //utilities.SetSweep(0.01);
                     pathState = 8;
                     timer.reset();
                 }
@@ -202,7 +244,7 @@ public class twoTipFullAuto extends OpMode{
 
             case 8:
                 if (!follower.isBusy()) {
-                    //utilities.SetSweep(0.01);
+                    follower.follow(fifthPath);
                     pathState = 9;
                     timer.reset();
                 }
@@ -210,110 +252,56 @@ public class twoTipFullAuto extends OpMode{
 
             case 9:
                 if (!follower.isBusy()) {
-                    follower.follow(fifthPath);
+                    beginShot();
                     pathState = 10;
                     timer.reset();
                 }
                 break;
 
             case 10:
-                if (!follower.isBusy()) {
-                    timer.reset();
-                    utilities.SetGate(0.79);
-                    if(utilities.SlingerUp()) {
-                        utilities.SetShooterVelocity(1450);
-                    }else {
-                        utilities.SetShooterVelocity(0);
-                    }
+                if (updateShot()) {
+                    follower.follow(sixthPath);
                     pathState = 11;
                     timer.reset();
                 }
                 break;
+
             case 11:
                 if (!follower.isBusy()) {
-                    if (utilities.getTurretVelocity() > 1400) {
-                        utilities.Setintake(0.7, 0.52);
-                        utilities.SetFeeder(1.0);
-                    } else {
-                        utilities.Setintake(0, 0);
-                        utilities.SetFeeder(0);
-                    }
+                    //utilities.SetSweep(0.81);
                     pathState = 12;
                     timer.reset();
                 }
+                break;
 
             case 12:
-                if (timer.seconds() >= 2) {
-                    utilities.SetShooterVelocity(0);
-                    utilities.Setintake(0.0, 0.0);
-                    utilities.SetFeeder(0.0);
-                    utilities.SetGate(0.035);
-                    follower.follow(sixthPath);
+                if (timer.seconds() >= 1) {
+                    follower.follow(seventhPath);
                     pathState = 13;
                     timer.reset();
                 }
                 break;
 
             case 13:
-                if (!follower.isBusy()) {
-                    //utilities.SetSweep(0.81);
+                if (timer.seconds() >= 2) {
+                    follower.follow(eighthPath);
                     pathState = 14;
                     timer.reset();
                 }
                 break;
 
             case 14:
-                if (timer.seconds() >= 1) {
-                    follower.follow(seventhPath);
+                if (!follower.isBusy()) {
+                    //utilities.SetSweep(0.01);
+                    beginShot();
                     pathState = 15;
                     timer.reset();
                 }
                 break;
 
             case 15:
-                if (timer.seconds() >= 2) {
-                    follower.follow(eighthPath);
-                    pathState = 16;
-                    timer.reset();
-                }
-                break;
-
-            case 16:
-                if (!follower.isBusy()) {
-                    timer.reset();
-                    utilities.SetGate(0.79);
-                    if(utilities.SlingerUp()) {
-                        utilities.SetShooterVelocity(1450);
-                    }else {
-                        utilities.SetShooterVelocity(0);
-                    }
-                    pathState = 17;
-                    timer.reset();
-                }
-                break;
-
-            case 17:
-                if (!follower.isBusy()) {
-                    if (utilities.getTurretVelocity() > 1400) {
-                        utilities.Setintake(0.7, 0.52);
-                        utilities.SetFeeder(1.0);
-                    } else {
-                        utilities.Setintake(0, 0);
-                        utilities.SetFeeder(0);
-                    }
-                    pathState = 18;
-                    timer.reset();
-                }
-                break;
-
-            case 18:
-                if (timer.seconds() >= 2) {
-                    utilities.SetShooterVelocity(0);
-                    utilities.Setintake(0.0, 0.0);
-                    utilities.SetFeeder(0.0);
-                    utilities.SetGate(0.035);
+                if (updateShot()) {
                     follower.follow(ninthPath);
-                    pathState = 18;
                     timer.reset();
                 }
                 break;
