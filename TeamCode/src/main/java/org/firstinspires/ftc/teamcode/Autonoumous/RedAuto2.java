@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Autonoumous;
 
 import com.pedropathing.ivy.Command;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.follower.Follower;
@@ -18,7 +19,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import static com.pedropathing.ivy.Scheduler.schedule;
 //import java.nio.file.Path;
 
-
+@Disabled
 @Autonomous
 public class RedAuto2 extends OpMode {
     Utilities utils = new Utilities();

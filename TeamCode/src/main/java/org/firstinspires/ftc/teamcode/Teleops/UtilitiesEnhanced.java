@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Teleops;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -11,12 +12,15 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+import java.util.List;
 
 public class UtilitiesEnhanced {
 
@@ -25,6 +29,7 @@ public class UtilitiesEnhanced {
     private DcMotorEx Shooter1, Shooter2;
     private TouchSensor FireReady;
 
+    private RevBlinkinLedDriver blinkin;
     private Servo Feeder, FrontalSweep, TurretServo;
     private ElapsedTime driveTimer = new ElapsedTime();
 
@@ -35,52 +40,10 @@ public class UtilitiesEnhanced {
     // --- Pinpoint odometry & relative tag tracking state ---
     private GoBildaPinpointDriver pinpoint;
 
+    private RevBlinkinLedDriver.BlinkinPattern currentPattern =
+            RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE;
+
     // Baseline captured at last valid Limelight alignment (inches & radians)
-    private boolean hasAlignedBaseline = false;
-    private double alignedX = 0.0;
-    private double alignedY = 0.0;
-    private double alignedHeadingRad = 0.0;
-
-    // Tag coordinates in the alignment-time robot frame (+X = forward, +Y = left, inches)
-    private double alignedTagRelX = 0.0;
-    private double alignedTagRelY = 0.0;
-
-    public static class RelativeTagEstimate {
-        public final boolean valid;
-        public final boolean fromFreshLimelight;
-
-        // Movement since last Limelight alignment (in alignment robot frame, inches / deg)
-        public final double movedForward;
-        public final double movedLeft;
-        public final double movedHeadingDeg;
-
-        // Tag position relative to CURRENT robot pose & facing (+X = forward, +Y = left)
-        public final double tagRelForward;
-        public final double tagRelLeft;
-        public final double tagDistance;
-        public final double tagBearingDeg; // positive = left of current chassis forward, negative = right
-
-        public RelativeTagEstimate(
-                boolean valid,
-                boolean fromFreshLimelight,
-                double movedForward,
-                double movedLeft,
-                double movedHeadingDeg,
-                double tagRelForward,
-                double tagRelLeft,
-                double tagDistance,
-                double tagBearingDeg) {
-            this.valid = valid;
-            this.fromFreshLimelight = fromFreshLimelight;
-            this.movedForward = movedForward;
-            this.movedLeft = movedLeft;
-            this.movedHeadingDeg = movedHeadingDeg;
-            this.tagRelForward = tagRelForward;
-            this.tagRelLeft = tagRelLeft;
-            this.tagDistance = tagDistance;
-            this.tagBearingDeg = tagBearingDeg;
-        }
-    }
 
     public void init(HardwareMap hwMap, String autoState) {
         FrontLeft = hwMap.get(DcMotor.class, "front_left");
@@ -94,6 +57,9 @@ public class UtilitiesEnhanced {
         Shooter2 = hwMap.get(DcMotorEx.class, "Shooter2");
 
         FireReady = hwMap.get(TouchSensor.class, "FireReady");
+
+        blinkin = hwMap.get(RevBlinkinLedDriver.class, "blinkin");
+       // blinkin.setPattern(RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE);
 
         PIDFCoefficients pidfCoefficients =
                 new PIDFCoefficients(83, 0, 0, 13.699);  // F 13.699 p: 83
@@ -120,10 +86,17 @@ public class UtilitiesEnhanced {
 
         FrontRight.setDirection(DcMotor.Direction.REVERSE);
         BackRight.setDirection(DcMotor.Direction.REVERSE);
-        FrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+       /* FrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         FrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         BackLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        BackRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        BackRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);*/
+// running without encoder as mentioned on the site. Since we use pinpoint
+        FrontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        FrontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        BackLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        BackRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
         Shooter1.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         Shooter2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -139,6 +112,12 @@ public class UtilitiesEnhanced {
         initOdometry(hwMap);
 
         driveTimer.reset();
+    }
+    public void setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern newPattern) {
+        if (blinkin != null && newPattern != null && newPattern != currentPattern) {
+            blinkin.setPattern(newPattern);
+            currentPattern = newPattern;
+        }
     }
 
     /**
@@ -156,93 +135,11 @@ public class UtilitiesEnhanced {
                 Constants.localizerConfig.xPodDirection.get(),
                 Constants.localizerConfig.yPodDirection.get()
         );
-        pinpoint.resetPosAndIMU();
+        pinpoint.resetPosAndIMU(); // this should not be done since it can read from auto code
         pinpoint.update();
 
-        hasAlignedBaseline = false;
     }
 
-    /**
-     * Updates Pinpoint odometry and computes:
-     * 1) How far the robot has moved since the last valid Limelight alignment
-     * 2) Where the tag is relative to where the robot is currently facing
-     */
-    public RelativeTagEstimate updateRelativeTagTracking() {
-        if (pinpoint == null) {
-            return new RelativeTagEstimate(
-                    false, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-            );}
-
-        pinpoint.update();
-        Pose2D currentPose = pinpoint.getPosition();
-
-        double currX = currentPose.getX(DistanceUnit.INCH);
-        double currY = currentPose.getY(DistanceUnit.INCH);
-        double currHeadingRad = AngleUnit.normalizeRadians(
-                currentPose.getHeading(AngleUnit.RADIANS)
-        );
-
-        // Refresh alignment baseline whenever Limelight has a valid lock
-        LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
-        boolean freshLock = (IsAligned());
-
-        if (freshLock) {
-            double rangeIn = GetDistance();
-            // Limelight tx positive is right; convert to +Y-left bearing
-            double bearingRad = -Math.toRadians(result.getTx());
-
-            alignedX = currX;
-            alignedY = currY;
-            alignedHeadingRad = currHeadingRad;
-
-            alignedTagRelX = rangeIn * Math.cos(bearingRad);
-            alignedTagRelY = rangeIn * Math.sin(bearingRad);
-            hasAlignedBaseline = true;
-        }
-
-        if (!hasAlignedBaseline) {
-            return new RelativeTagEstimate(
-                    false, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-            );
-        }
-
-        // Robot displacement since alignment, expressed in alignment-time robot coordinates
-        double globalDx = currX - alignedX;
-        double globalDy = currY - alignedY;
-
-        double cosAlign = Math.cos(-alignedHeadingRad);
-        double sinAlign = Math.sin(-alignedHeadingRad);
-
-        double movedForward = globalDx * cosAlign - globalDy * sinAlign;
-        double movedLeft = -(globalDx * sinAlign + globalDy * cosAlign);
-        double deltaHeadingRad = AngleUnit.normalizeRadians(currHeadingRad - alignedHeadingRad);
-
-        // Vector from current robot location to saved tag location (in alignment frame)
-        double toTagX = alignedTagRelX - movedForward;
-        double toTagY = alignedTagRelY - movedLeft;
-
-        // Rotate into CURRENT robot-facing frame (+X = forward, +Y = left)
-        double cosTurn = Math.cos(-deltaHeadingRad);
-        double sinTurn = Math.sin(-deltaHeadingRad);
-
-        double tagRelForward = toTagX * cosTurn - toTagY * sinTurn;
-        double tagRelLeft = toTagX * sinTurn + toTagY * cosTurn;
-
-        double tagDistance = Math.hypot(tagRelForward, tagRelLeft);
-        double tagBearingDeg = Math.toDegrees(Math.atan2(tagRelLeft, tagRelForward));
-
-        return new RelativeTagEstimate(
-                true,
-                freshLock,
-                movedForward,
-                movedLeft,
-                Math.toDegrees(deltaHeadingRad),
-                tagRelForward,
-                tagRelLeft,
-                tagDistance,
-                tagBearingDeg
-        );
-    }
 
     public void drive(double forward, double strafe, double rotate, double speed) {
         double FrontLeftPower = forward - strafe - rotate;
@@ -296,6 +193,7 @@ public class UtilitiesEnhanced {
     }
 
 
+
     public void updatePipelineMenu(boolean dpadUp, boolean dpadDown) {
         int selectedPipeline = currentPipeline;
 
@@ -322,6 +220,14 @@ public class UtilitiesEnhanced {
         return -1;
     }
 
+    public boolean LimelightBlind() {
+        LLResult result = limelight.getLatestResult();
+        if (!result.isValid()) {
+            return true;
+        } else {
+            return false;
+        }
+    }
     public double GetDistance() {
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
         if (result == null || !result.isValid()) {
@@ -386,4 +292,51 @@ public class UtilitiesEnhanced {
         Shooter2.setVelocity(velocity);
     }
 
+    public int getDetectedTagId() {
+        LLResult result = limelight.getLatestResult();
+        if (result != null && result.isValid()) {
+            List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
+            if (fiducials != null && !fiducials.isEmpty()) {
+                return fiducials.get(0).getFiducialId();
+            }
+        }
+        return -1;
+    }
+
+
+    public double[] OdometryTracking(double HiveX, double HiveY) {
+        if (pinpoint == null) {
+            return new double[]{0.0, 0.0, 0.0};
+        }
+        pinpoint.update();
+        Pose2D pose = pinpoint.getPosition();
+
+        double dx = HiveX - pose.getX(DistanceUnit.INCH);
+        double dy = HiveY - pose.getY(DistanceUnit.INCH);
+        double hd = pose.getHeading(AngleUnit.DEGREES);
+
+        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
+
+        double turnErrorDeg = -AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
+
+
+
+        //put stuff above here
+        return new double[]{
+                pose.getX(DistanceUnit.INCH),
+                pose.getY(DistanceUnit.INCH),
+                pose.getHeading(AngleUnit.DEGREES),
+                turnErrorDeg
+        };
+
+
+    }
+
+    public void setOdometryPose(double xInches, double yInches, double headingDegrees) {
+        if (pinpoint == null) {
+            return;
+        }
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDegrees));
+        pinpoint.update();
+    }
 } // End of class

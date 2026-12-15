@@ -6,6 +6,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -16,14 +17,15 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 /*
- * Red alliance, start position at the bottom wall. Coordinates are exactly as in red-PartialStartPos.pp.
- * Heading is the intake (front) direction. At 270 the intake faces the bottom wall and the
- * shooter (back) faces the hive. The start heading is 270 to match path1 (the file's start says 90,
- * which makes Pedro drive the whole field mirrored). Throw code is the same as RedPartialTest.
+ * Blue alliance, start position at the top wall. Same as RedPartialStartOnly with every point turned
+ * 180 degrees around the field center (x -> 141.5 - x, y -> 141.5 - y, heading + 180).
+ * Heading is the intake (front) direction. At 90 the intake faces the top wall and the
+ * shooter (back) faces the hive.
+ * Throw code is the same as RedPartialTest.
  *
  *  1. Throw preloaded pollen from the start pose
  *  2. path1 - back off the wall
- *  3. path2 - strafe to the bottom-left corner
+ *  3. path2 - strafe to the top-right corner
  *  4. path3 - drive into the pollen with intake running, grab pollen
  *  5. Wait 1.5 s so a hive that is tipping has time to finish
  *  6. path4 - back off the wall a little
@@ -31,56 +33,64 @@ import java.util.List;
  *  8. Camera check:
  *       hive standing:
  *         throw
- *         path6 - turn to 180 and line up with the Red Alliance flower (sweep out)
+ *         path6 - turn to 0 and line up with the Blue Alliance flower (sweep out)
  *         path7 - drive into the flower with intake running, grab pollen
  *         path8 - back out of the flower, sweep in
- *         path9 - turn to 90
+ *         path9 - move clear of the flower
  *         path10 - park
  *       hive tipped (keep the pollen):
- *         path5 -> path9 point - turn to 90 on the way left of the hive
+ *         path5 -> path9 point - turn on the way right of the hive
  *         path10 - park
- *         (straight from path5 to park would hit the bottom corner of the hive)
+ *         (straight from path5 to park would hit the top corner of the hive)
  */
-@Autonomous(name = "RedPartialStartOnly")
-public class RedPartialStartOnly extends OpMode {
+@Autonomous(name = "BlueHiveUp")
+public class BlueHiveUp extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(57.2822, 7.8168, 270);
-    private final Pose point1 = poseFactory.of(57.2801, 14.9771, 270);
-    private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
-    private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
-    private final Pose point3 = poseFactory.of(9.4568, 9.7650, 270);
-    private final Pose point4Start = poseFactory.of(9.4568, 9.7650, 270);
-    private final Pose point4 = poseFactory.of(9.8439, 11.4409, 270);
-    private final Pose point5Start = poseFactory.of(9.8439, 11.4409, 270);
+    private final Pose start = poseFactory.of(84.2178, 133.6832, 90);
+    private final Pose point1 = poseFactory.of(84.2199, 126.5229, 90);
+    private final Pose point2Start = poseFactory.of(84.2199, 126.5229, 90);
+    private final Pose point2 = poseFactory.of(131.8313, 126.4145, 90);
+    private final Pose point3Start = poseFactory.of(131.8313, 126.4145, 90);
+    private final Pose point3 = poseFactory.of(132.6, 132.9, 90);
+    private final Pose point4Start = poseFactory.of(132.6, 132.9, 90); //y=132.6
+    private final Pose point4 = poseFactory.of(132.6561, 132.9, 90);
+    private final Pose point5Start = poseFactory.of(132.6561, 132.9, 90);
     //case 9
-    private final Pose point5 = poseFactory.of(57.3992, 9.8682, 270);
-    private final Pose point6Start = poseFactory.of(57.3992, 9.8682, 270);
-    private final Pose point6 = poseFactory.of(20.8259, 46.6824, 180);
+    private final Pose point5 = poseFactory.of(84.1008, 132.9, 90);
+    private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
+    private final Pose point6 = poseFactory.of(120.6741, 96.8176, 0);
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(20.8259, 46.6824, 180);
-    private final Pose point7 = poseFactory.of(11.8742, 46.6210, 180); //x = 13.8742 to see if it stops ramming to flower
-    private final Pose point8Start = poseFactory.of(11.8742, 46.6210, 180); //x= 13.8742
-    private final Pose point8 = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
+    private final Pose point7 = poseFactory.of(125.65, 96.879, 2);
+    // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
+    private final Pose wiggleA = poseFactory.of(125.65, 98.379, 2);
+    private final Pose wiggleB = poseFactory.of(125.65, 95.379, 2);
+    private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
+    private final Pose point8Start = poseFactory.of(125.65, 96.879, 2);
+    private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
     //case 14 - moving away from flower
-    private final Pose point9Start = poseFactory.of(21.6523, 46.6141, 180);
-    private final Pose point9 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    private final Pose point9Start = poseFactory.of(119.8477, 94.8859, 0);
+    private final Pose point9 = poseFactory.of(119.818, 93.3512, 0);
     //case 15 - park
-    private final Pose point10Start = poseFactory.of(21.6820, 48.1488, 180);
-    private final Pose point10 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
+    private final Pose point10Start = poseFactory.of(119.818, 93.3512, 0);
+    private final Pose point10 = poseFactory.of(128.225, 52.6631, 0);
 
     // Tune values
-    private static final int RED_PIPELINE = 2;
-    private static final double FALLBACK_VELOCITY = 1450;  // shooter speed
+    private static final int BLUE_PIPELINE = 3;
+    private static final double FALLBACK_VELOCITY = 1460;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
     private static final double INTAKE_DWELL = 2.0;        // seconds at the flower with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
+    private static final double SWEEP_OUT = 0.92;          // sweep position under the flower
+    private static final double SWEEP_SHAKE = 0.03;        // how far the sweep shakes back, keep small (sweep is delicate)
+    private static final double SWEEP_SHAKE_TIME = 0.2;    // seconds per shake step
     private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
+    private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
 
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
@@ -116,9 +126,10 @@ public class RedPartialStartOnly extends OpMode {
     private int pathState = 0;
     private boolean feeding = false;
     private boolean hiveTipped = false;
-
+    private int wiggleStep = 0;
     private List<LynxModule> allHubs;
-
+    double gateOpenPos = 0.8;
+    double gateClosePos = 0.08;
     public Path path1() {
         return Paths.line(start, point1).linear(start, point1);
     }
@@ -180,11 +191,24 @@ public class RedPartialStartOnly extends OpMode {
         feeding = false;
         shotTimer.reset();
     }
+    private void updateShooterVelocity() {
+        // HiveUp() null-checks the Limelight result, GetDistance() does not
+        if (utilities.HiveUp()) {
+            double x = utilities.GetDistance();
 
+            if (!Double.isNaN(x) && x > 0) {
+               // velocity = 1450; //velocityFromDistance(x);
+            }
+        }
+        //velocity = FALLBACK_VELOCITY;
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+    }
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
-        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-        utilities.SetGate(0.74);
+        updateShooterVelocity();
+        //utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+        //utilities.SetGate(0.79);
+        utilities.SetGate(gateOpenPos);
 
         if (!feeding) {
             if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
@@ -213,7 +237,7 @@ public class RedPartialStartOnly extends OpMode {
     private void stopShooting() {
         utilities.Setintake(0.0, 0.0);
         utilities.SetFeeder(0.0);
-        utilities.SetGate(0.07);
+        utilities.SetGate(gateClosePos);
         utilities.SetShooterVelocity(0);
     }
 
@@ -222,8 +246,8 @@ public class RedPartialStartOnly extends OpMode {
 
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
-        utilities.SetPipeline(RED_PIPELINE);
-        utilities.SetGate(0.07);
+        utilities.SetPipeline(BLUE_PIPELINE);
+        utilities.SetGate(gateClosePos);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -269,7 +293,7 @@ public class RedPartialStartOnly extends OpMode {
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
-
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
         follower.update();
 
         switch (pathState) {
@@ -359,16 +383,24 @@ public class RedPartialStartOnly extends OpMode {
             case 11:
                 if (pathDone()) {
                     timer.reset();
+                    wiggleStep = 0;
                     pathState = 12;
                 }
                 break;
 
-            case 12: // let the intake finish grabbing pollen, keep it running while backing out
-                if (timer.seconds() >= INTAKE_DWELL) {
-                    followPath(eighthPath, PATH8_TIMEOUT);
-                    pathState = 13;
+            case 12: // wiggle side to side under the flower, intake running, to push the pollen out
+                if (pathDone()) {
+                    if (wiggleStep < wigglePoints.length) {
+                        Pose from = (wiggleStep == 0) ? point7 : wigglePoints[wiggleStep - 1];
+                        Pose to = wigglePoints[wiggleStep];
+                        followPath(Paths.line(from, to).linear(from, to), WIGGLE_TIMEOUT);
+                        wiggleStep++;
+                    } else {
+                        followPath(eighthPath, PATH8_TIMEOUT);
+                        pathState = 13;
+                    }
                 }
-                break;
+               break;
 
             case 13: // backed out of the flower, bring the sweep in
                 if (pathDone()) {
@@ -378,7 +410,7 @@ public class RedPartialStartOnly extends OpMode {
                 }
                 break;
 
-            case 14: // hold for 1.5 s while the sweep moves, then turn to 90
+            case 14: // hold for 1.5 s while the sweep moves, then move clear of the flower
                 if (timer.seconds() >= SWEEP_WAIT) {
                     utilities.Setintake(0.0, 0.0);
                     followPath(ninthPath, PATH9_TIMEOUT);
