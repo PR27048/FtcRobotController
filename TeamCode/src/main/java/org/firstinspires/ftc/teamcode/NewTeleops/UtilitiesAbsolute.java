@@ -231,11 +231,7 @@ public class UtilitiesAbsolute {
         TurretServo1.setPosition(pos);
         TurretServo2.setPosition(pos);
     }
-    public double[] OdometryTracking(double HiveX,double HiveY) {
-        final double SERVO_MAX_DEG = 5.0 * 360.0;
-        final double TURRET_TO_SERVO_RATIO = 4.0;
-        final double SERVO_CENTER = 0.5;
-
+    public double[] OdometryTracking(double HiveX, double HiveY) {
         if (pinpoint == null) {
             return new double[]{0.0, 0.0, 0.0, 0.0};
         }
@@ -247,24 +243,27 @@ public class UtilitiesAbsolute {
         double y = pose.getY(DistanceUnit.INCH);
         double dx = HiveX - x;
         double dy = HiveY - y;
-        double hd = pose.getHeading(AngleUnit.DEGREES);
+        double hd = AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES));
 
         double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
-        double turnErrorDeg = AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
 
-        if (TurretServo1 != null && TurretServo2 != null && Math.abs(turnErrorDeg) >= DEAD_ZONE_DEG) {
-            double servoAngleDeg = turnErrorDeg * TURRET_TO_SERVO_RATIO;
-            double servoPosition = SERVO_CENTER + (servoAngleDeg / SERVO_MAX_DEG);
+        double relativeTurretDeg = AngleUnit.normalizeDegrees(hd-targetHeadingDeg); //flip if needed??
+
+        double clampedTurretDeg = Math.max(-225.0, Math.min(225.0, relativeTurretDeg));
+
+        if (TurretServo1 != null && TurretServo2 != null && Math.abs(clampedTurretDeg) >= DEAD_ZONE_DEG) {
+            double servoDeltaDeg = 4.0 * clampedTurretDeg;
+            double servoPosition = 0.5 + (servoDeltaDeg / 1800.0);
             servoPosition = Math.max(0.0, Math.min(1.0, servoPosition));
 
-            SetTurretAngle(servoPosition); //set turret servo position
+            SetTurretAngle(servoPosition);
         }
 
         return new double[]{
                 x,
                 y,
                 hd,
-                turnErrorDeg
+                clampedTurretDeg
         };
     }
 

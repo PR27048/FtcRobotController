@@ -67,15 +67,16 @@ public class RedHiveDown extends OpMode {
     private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
     private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
+    private static final double HIVE_WAIT_TIME = 4.0;      // no hive seen for this long before a throw -> park, keep the pollen
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
-    private static final double PATH1_TIMEOUT = 1.5;
-    private static final double PATH2_TIMEOUT = 2.0;
-    private static final double PATH3_TIMEOUT = 2.0;
-    private static final double PATH4_TIMEOUT = 1.5;
-    private static final double PATH5_TIMEOUT = 1.5;
-    private static final double PATH6_TIMEOUT = 1.5;
-    private static final double PATH7_TIMEOUT = 1.5;
+    private static final double PATH1_TIMEOUT = 1;
+    private static final double PATH2_TIMEOUT = 1.0;
+    private static final double PATH3_TIMEOUT = 1.0; //2.0
+    private static final double PATH4_TIMEOUT = 1.3; //1.5
+    private static final double PATH5_TIMEOUT = 1.3;
+    private static final double PATH6_TIMEOUT = 1;
+    private static final double PATH7_TIMEOUT = 1.3;
     private static final double PATH8_TIMEOUT = 3.0;
 
     private Follower follower;
@@ -97,6 +98,7 @@ public class RedHiveDown extends OpMode {
     private double velocity = FALLBACK_VELOCITY;
     private boolean feeding = false;
     private int wiggleStep = 0;
+    private String hiveStatus = "not checked";
     private List<LynxModule> allHubs;
     double gateOpenPos = 0.8;
     double gateClosePos = 0.08;
@@ -246,23 +248,41 @@ public class RedHiveDown extends OpMode {
 
     @Override
     public void start() {
-        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-        beginShot();
-        pathState = 1;
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY); // spin up while the camera looks for the hive
+        timer.reset();
+        pathState = 20;
     }
 
     @Override
     public void loop() {
-        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
-
         // Refresh all hub sensor/encoder data once at the start of the loop
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
-
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
         follower.update();
 
         switch (pathState) {
+            case 20: // hive check before the preload throw: hive up -> throw, not seen for 4 s -> park
+                if (utilities.HiveUp()) {
+                    hiveStatus = "up, throwing preload";
+                    beginShot();
+                    pathState = 1;
+                } else if (timer.seconds() >= HIVE_WAIT_TIME) {
+                    hiveStatus = "not up for 4 s, park (kept preload)";
+                    stopShooting();
+                    followPath(firstPath, PATH1_TIMEOUT); // back off the wall first
+                    pathState = 22;
+                }
+                break;
+
+            case 22: // backed off the wall, go park
+                if (pathDone()) {
+                    followPath(eighthPath, PATH8_TIMEOUT);
+                    pathState = 12;
+                }
+                break;
+
             case 1: // throw preloaded pollen from the start pose
                 if (updateShot()) {
                     followPath(firstPath, PATH1_TIMEOUT);
@@ -333,10 +353,23 @@ public class RedHiveDown extends OpMode {
                 }
                 break;
 
-            case 9: // only start the throw once the robot has stopped at the throw spot
+            case 9: // stopped at the throw spot, start the hive check
                 if (pathDone()) {
+                    timer.reset();
+                    pathState = 21;
+                }
+                break;
+
+            case 21: // hive check: hive up -> throw, not seen for 4 s -> park without throwing
+                if (utilities.HiveUp()) {
+                    hiveStatus = "up, throwing";
                     beginShot();
                     pathState = 10;
+                } else if (timer.seconds() >= HIVE_WAIT_TIME) {
+                    hiveStatus = "not up for 4 s, park (kept pollen)";
+                    stopShooting();
+                    followPath(seventhPath, PATH7_TIMEOUT); // back off the wall, then park
+                    pathState = 11;
                 }
                 break;
 
@@ -366,6 +399,8 @@ public class RedHiveDown extends OpMode {
         }
 
         telemetry.addData("Path State", pathState);
+        telemetry.addData("Hive", hiveStatus);
+        telemetry.addData("Hive seen now", utilities.HiveUp());
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
         telemetry.addData("Commanded Velocity", velocity);

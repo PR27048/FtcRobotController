@@ -8,6 +8,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -46,6 +47,7 @@ import java.util.List;
  *   Tag seen = hive is standing on our side, we can throw.
  *   Tag not seen = hive tipped, the tag is on the other side now.
  */
+@Disabled
 @Autonomous(name = "BlueStepByStep")
 public class BlueStepByStep extends OpMode {
 

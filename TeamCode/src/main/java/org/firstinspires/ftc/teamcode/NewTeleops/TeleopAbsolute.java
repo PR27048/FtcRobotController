@@ -83,10 +83,10 @@ public class TeleopAbsolute extends OpMode {
         }
 
         utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
-
-
-
         utils.drive(forward, strafe, rotate, speed);
+
+
+
 
         // 5. Telemetry updates
         double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);

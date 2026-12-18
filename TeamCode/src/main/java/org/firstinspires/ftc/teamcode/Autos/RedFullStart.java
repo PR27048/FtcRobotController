@@ -45,6 +45,7 @@ import java.util.List;
  */
 
 @Autonomous(name = "RedFullStart")
+@Disabled
 public class RedFullStart extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();
@@ -71,7 +72,7 @@ public class RedFullStart extends OpMode {
     private final Pose wiggleB = poseFactory.of(14.85, 41.121, 182);
     private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
     private final Pose point8Start = poseFactory.of(14.85, 42.6210, 182); //x= 13.8742
-    private final Pose point8 = poseFactory.of(22.6523, 44.6141, 180);
+    private final Pose point8 = poseFactory.of(22.6523  , 44.6141, 180);
     //case 14 - moving away from flower
     private final Pose point9Start = poseFactory.of(22.6523, 46.6141, 180);
     private final Pose point9 = poseFactory.of(22.6820, 48.1488, 180); //changed angle from 180 to 90 for all below

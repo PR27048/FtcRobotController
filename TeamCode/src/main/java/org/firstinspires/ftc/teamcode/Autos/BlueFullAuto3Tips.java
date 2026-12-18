@@ -8,6 +8,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -63,6 +64,7 @@ import java.util.List;
  *   - Shooter spins up while driving to every throw spot.
  */
 @Autonomous(name = "BlueFullAuto3Tips")
+@Disabled
 public class BlueFullAuto3Tips extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();

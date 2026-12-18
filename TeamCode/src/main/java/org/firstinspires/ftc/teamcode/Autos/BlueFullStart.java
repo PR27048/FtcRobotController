@@ -46,6 +46,7 @@ import java.util.List;
  */
 
 @Autonomous(name = "BlueFullStart")
+@Disabled
 public class BlueFullStart extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();

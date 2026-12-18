@@ -44,7 +44,7 @@ public class TeleopEnhanced extends OpMode {
     public void init() {
         utils.init(hardwareMap, "FALSE");
 
-       // utils.SetGate(0.07);
+        // utils.SetGate(0.07);
         utils.SetGate(gateClosePos);
         utils.SetSweep(0.095);
     }
@@ -65,9 +65,13 @@ public class TeleopEnhanced extends OpMode {
         if (utils.getCurrentPipeline() == 2) {
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
             selection = "RED";
+            HIVE_X_IN = 57;
+            HIVE_Y_IN = 70;
         } else {
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
             selection = "BLUE";
+            HIVE_X_IN = 85;
+            HIVE_Y_IN = 70;
         }
 
         telemetry.addData("\nCURRENT SELECTION:", selection);
@@ -90,18 +94,18 @@ public class TeleopEnhanced extends OpMode {
     }
 
     public void AlignWithOdometry() {
-        double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
-
-        if(utils.LimelightBlind()) { //no april tag detected
-            rotate = reading[3] * kP_O;
-
-        } else {AlignToHive();} //april tag is seen
+        double[] reading = utils.OdometryTracking(HIVE_X_IN, HIVE_Y_IN);
+        double turnErrorDeg = reading[3];
 
         if (utils.IsAligned()) {
-
             rotate = 0.0;
-
+        } else if (utils.LimelightBlind()) {
+            rotate = Math.max(-1.0, Math.min(1.0, turnErrorDeg * kP_O));
+        } else {
+            AlignToHive();
+            return;
         }
+
     }
 
     @Override
@@ -123,7 +127,7 @@ public class TeleopEnhanced extends OpMode {
         // garden blue: (83,83)
         int tagId = utils.getDetectedTagId();
 
-        if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+        /*if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
             HIVE_X_IN = 58; // flower red: (58,83)
             HIVE_Y_IN = 83;
         } else if(tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
@@ -135,7 +139,7 @@ public class TeleopEnhanced extends OpMode {
         }else if(tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
             HIVE_X_IN = 83; // garden blue: (58,83)
             HIVE_Y_IN = 83;
-        }
+        }*/
 
         if (!Double.isNaN(x) && x > 0) {
             Velocity = Range.clip(
@@ -151,15 +155,15 @@ public class TeleopEnhanced extends OpMode {
             //utils.SetShooterVelocity(Velocity); // Turret power
         }
 
-        if(utils.IsAligned() && utils.isTurretAtSpeed(Velocity)) {
+        if(utils.HoldingFourPollen()) {
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
-        } else {utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);}
+        } else{utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);}
 
         if (gamepad1.aWasPressed()) {
             utils.setOdometryPose(0,0,0);
         }
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
-           // utils.SetGate(0.74);
+            // utils.SetGate(0.74);
 
             //utils.SetGate(0.69);
             AlignToHive();
@@ -194,7 +198,7 @@ public class TeleopEnhanced extends OpMode {
                 utils.SetSweep(0.92);
                 utils.Setintake(0.7, 0.36);
                 utils.SetFeeder(0.0);
-               // utils.SetGate(0.035);
+                // utils.SetGate(0.035);
                 utils.SetGate(gateClosePos);
 
             } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) { // intake
@@ -247,6 +251,8 @@ public class TeleopEnhanced extends OpMode {
         double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
         telemetry.addData("Tag visible: ", utils.getDetectedTagId());
         telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
+        telemetry.addData("turn error degrees:", reading[3]);
+        telemetry.addData("target heading degrees", reading[4]);
         telemetry.update();
 
     }

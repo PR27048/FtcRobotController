@@ -7,6 +7,7 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -28,11 +29,13 @@ public class UtilitiesEnhanced {
     private CRServo HFeeder1, HFeeder2;
     private DcMotorEx Shooter1, Shooter2;
     private TouchSensor FireReady;
-
+    private DistanceSensor distanceSensor;
     private RevBlinkinLedDriver blinkin;
     private Servo Feeder, FrontalSweep, TurretServo;
     private ElapsedTime driveTimer = new ElapsedTime();
 
+    private ElapsedTime DistanceTimer = new ElapsedTime();
+    private boolean detection = false;
     private Limelight3A limelight;
     int currentPipeline = 2; // 2 = red
     private final double DEAD_ZONE_DEG = 4.0;
@@ -57,6 +60,7 @@ public class UtilitiesEnhanced {
         Shooter2 = hwMap.get(DcMotorEx.class, "Shooter2");
 
         FireReady = hwMap.get(TouchSensor.class, "FireReady");
+        distanceSensor = hwMap.get(DistanceSensor.class, "DistanceSensor");
 
         blinkin = hwMap.get(RevBlinkinLedDriver.class, "blinkin");
        // blinkin.setPattern(RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE);
@@ -220,13 +224,30 @@ public class UtilitiesEnhanced {
         return -1;
     }
 
+    public boolean HoldingFourPollen() {
+        double dist = distanceSensor.getDistance(DistanceUnit.INCH);
+
+        if (dist < 6.5) {
+            if (!detection) {
+                DistanceTimer.reset();
+                detection = true;
+            }
+
+            if (DistanceTimer.seconds() > 0.25) {
+                return true;
+            }
+        } else {
+            detection = false; // Reset when the distance is no longer < 6.5
+        }
+
+        return false;
+    }
+
+
+
     public boolean LimelightBlind() {
         LLResult result = limelight.getLatestResult();
-        if (!result.isValid()) {
-            return true;
-        } else {
-            return false;
-        }
+        return !result.isValid();
     }
     public double GetDistance() {
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
@@ -306,32 +327,30 @@ public class UtilitiesEnhanced {
 
     public double[] OdometryTracking(double HiveX, double HiveY) {
         if (pinpoint == null) {
-            return new double[]{0.0, 0.0, 0.0};
+            return new double[]{0.0, 0.0, 0.0, 0.0};
         }
         pinpoint.update();
         Pose2D pose = pinpoint.getPosition();
 
-        double dx = HiveX - pose.getX(DistanceUnit.INCH);
-        double dy = HiveY - pose.getY(DistanceUnit.INCH);
-        double hd = pose.getHeading(AngleUnit.DEGREES);
+        double x = pose.getX(DistanceUnit.INCH);
+        double y = pose.getY(DistanceUnit.INCH);
+        double hd = AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES));
 
-        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
+        double dx = HiveX - x;
+        double dy = HiveY - y;
 
-        double turnErrorDeg = -AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
+        // + 180.0 because the shooter is on the back
+        double targetHeadingDeg = AngleUnit.normalizeDegrees(Math.toDegrees(Math.atan2(dy, dx)) + 180.0);
+        double turnErrorDeg = AngleUnit.normalizeDegrees(targetHeadingDeg-hd);
 
-
-
-        //put stuff above here
         return new double[]{
-                pose.getX(DistanceUnit.INCH),
-                pose.getY(DistanceUnit.INCH),
-                pose.getHeading(AngleUnit.DEGREES),
-                turnErrorDeg
+                x,
+                y,
+                hd,
+                turnErrorDeg,
+                targetHeadingDeg
         };
-
-
     }
-
     public void setOdometryPose(double xInches, double yInches, double headingDegrees) {
         if (pinpoint == null) {
             return;
