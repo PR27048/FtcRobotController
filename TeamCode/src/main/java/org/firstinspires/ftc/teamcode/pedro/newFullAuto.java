@@ -154,8 +154,6 @@ public class newFullAuto extends OpMode {
     public void loop() {
         follower.update();
 
-        utilities.SetShooterVelocity(100);
-
         switch (pathState) {
             case 1:
                 if (timer.seconds() >= 0.5) {
@@ -165,22 +163,15 @@ public class newFullAuto extends OpMode {
                 break;
 
             case 2:
-                telemetry.addLine("1");
-
                 if (!follower.isBusy()) {
-                    telemetry.addLine("2");
-
                     timer.reset();
                     utilities.SetGate(0.79);
-                    telemetry.addLine("3");
-
                     if(utilities.SlingerUp()) {
-                        telemetry.addLine("4");
+                        utilities.SetShooterVelocity(1450);
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
                     }else {
-                        telemetry.addLine("5");
-                        utilities.Setintake(0.0, 0.0);
+                        utilities.Setintake(0.0,    0.0);
                         utilities.SetFeeder(0.0);
                     }
                     pathState = 3;
@@ -189,6 +180,7 @@ public class newFullAuto extends OpMode {
 
             case 3:
                 if (timer.seconds() >= 2.5) {
+                    utilities.SetShooterVelocity(0);
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -245,6 +237,7 @@ public class newFullAuto extends OpMode {
                     timer.reset();
                     utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
+                        utilities.SetShooterVelocity(1450);
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
                     }else {
@@ -256,6 +249,7 @@ public class newFullAuto extends OpMode {
 
             case 11:
                 if (timer.seconds() >= 2.5) {
+                    utilities.SetShooterVelocity(0);
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -308,6 +302,7 @@ public class newFullAuto extends OpMode {
                     timer.reset();
                     utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
+                        utilities.SetShooterVelocity(1450);
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
                     }else {
@@ -319,6 +314,7 @@ public class newFullAuto extends OpMode {
 
             case 18:
                 if (timer.seconds() >= 2.5) {
+                    utilities.SetShooterVelocity(0);
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
@@ -360,6 +356,7 @@ public class newFullAuto extends OpMode {
                     timer.reset();
                     utilities.SetGate(0.79);
                     if(utilities.SlingerUp()) {
+                        utilities.SetShooterVelocity(1450);
                         utilities.Setintake(0.7, 0.52);
                         utilities.SetFeeder(1.0);
                     }else {
@@ -372,6 +369,7 @@ public class newFullAuto extends OpMode {
 
             case 24:
                 if (timer.seconds() >= 2.5) {
+                    utilities.SetShooterVelocity(0);
                     utilities.Setintake(0.0, 0.0);
                     utilities.SetFeeder(0.0);
                     utilities.SetGate(0.035);
