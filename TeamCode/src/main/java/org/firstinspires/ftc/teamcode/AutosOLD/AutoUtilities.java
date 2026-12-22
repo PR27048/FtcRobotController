@@ -1,6 +1,6 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.AutosOLD;
 
-import org.firstinspires.ftc.teamcode.Teleops.Utilities;
+import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
 
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.hardware.DcMotorEx;

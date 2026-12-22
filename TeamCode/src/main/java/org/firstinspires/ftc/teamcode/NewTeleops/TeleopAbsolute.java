@@ -2,13 +2,14 @@ package org.firstinspires.ftc.teamcode.NewTeleops;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
-@Disabled
+
 public class TeleopAbsolute extends OpMode {
     double forward, strafe, rotate, speed;
     double kP = 0.026;  // autotracking tune value
@@ -30,8 +31,9 @@ public class TeleopAbsolute extends OpMode {
         follower = Constants.create(hardwareMap);
         utils.init(hardwareMap, "FALSE");
 
-        // utils.SetGate(0.07);
-        // utils.SetSweep(0.1);
+        utils.SetTurretAngle(0.5); //CENTER TURRET
+        utils.setGate(0); //closed
+        utils.setFlowerIntake(0);
     }
 
     @Override
@@ -82,15 +84,40 @@ public class TeleopAbsolute extends OpMode {
             HIVE_Y_IN = 83;
         }
 
+        utils.VisionTracking();
         utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
+
         utils.drive(forward, strafe, rotate, speed);
 
+        if (gamepad1.right_trigger > 0.1) {
+            utils.SetIntake(0.7, 0.9);
+            utils.setGate(0.5);//gate back position
+        } else if (!utils.HoldingFourPollen()) {
+            // Run intake when not holding 4 pollen
+            utils.SetIntake(0.7, 0.5);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+        } else {
+            utils.setGate(0.0);
+            // Turn off intake when holding 4 pollen and right trigger is not pressed
+            utils.SetIntake(0, 0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
 
+        }
 
+        if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) {
+            utils.setFlowerIntake(0.5); // down position for flower intake ramp
+        } else {
+            utils.setFlowerIntake(0.0);
+        }
+
+        if (gamepad1.a) {
+            utils.setOdometryPose(0,0,0);
+        }
 
         // 5. Telemetry updates
         double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
         telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
+
         telemetry.addData("Robot X", currentPose.x());
         telemetry.addData("Robot Y", currentPose.y());
         telemetry.addData("Heading (Deg)", Math.toDegrees(currentPose.heading()));
@@ -100,6 +127,6 @@ public class TeleopAbsolute extends OpMode {
 
     @Override
     public void stop() {
-
+        utils.SetIntake(0,0);
     }
 } // End of class

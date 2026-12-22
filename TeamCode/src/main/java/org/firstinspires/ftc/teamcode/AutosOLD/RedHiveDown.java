@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.AutosOLD;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -8,6 +8,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -31,7 +32,7 @@ import java.util.List;
  *  9. path7 - back off the wall
  * 10. path8 - park
  */
-@Autonomous(name = "RedHiveDown")
+@Disabled
 public class RedHiveDown extends OpMode {
 
     //  private final Utilities utilities = new Utilities();
@@ -67,7 +68,7 @@ public class RedHiveDown extends OpMode {
     private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
     private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
-    private static final double HIVE_WAIT_TIME = 4.0;      // no hive seen for this long before a throw -> park, keep the pollen
+    private static final double HIVE_WAIT_TIME = 7.0;      // no hive seen for this long before a throw -> park, keep the pollen
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1;

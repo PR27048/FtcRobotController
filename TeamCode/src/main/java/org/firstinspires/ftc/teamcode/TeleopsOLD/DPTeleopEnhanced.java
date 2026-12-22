@@ -1,44 +1,48 @@
-package org.firstinspires.ftc.teamcode.Teleops;
+package org.firstinspires.ftc.teamcode.TeleopsOLD;
 
-import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
-
-/*
- * NO GATE TEST VERSION of TeleopEnhanced (take the gate plate off the robot).
- *  - the gate servo is never moved
- *  - the feeder is the gate: feeding starts once the shooter is at speed and then keeps going
- *    while the trigger is held (SlingerUp is the gate's sensor, so it can't be used without the gate)
- *  - the feeder turns slowly backwards (FEEDER_HOLD) whenever it is not feeding, to keep the top
- *    pollen away from the always-spinning flywheel
- */
 @Disabled
-@TeleOp(name = "TeleopNoGate")
-public class TeleopNoGate extends OpMode {
+@TeleOp
+public class DPTeleopEnhanced extends OpMode {
     double forward, strafe, rotate, speed;
     double kP = 0.026; // autotracking tune value
-
-    static final double SHOOTER_SPEED = 1450;   // shooter speed until the Limelight gives a distance
-    static final double FEEDER_HOLD = -0.15;    // feeder slowly backwards to hold pollen off the flywheel (0 = off, more negative = holds harder)
 
     private boolean initprevup = false;
     private boolean prevA = false;
     private boolean UseOdometry = true;
     private boolean initprevdown = false;
-    private boolean readyForShot = false;       // set once the shooter reaches speed, stays set while the trigger is held
-    double Velocity = SHOOTER_SPEED;            // starts at the real shooter speed so "at speed" works before the hive is seen
+    private boolean slingerReachedForShot = false;
+    double Velocity;
+
+    // Gate protection
+    // Tune GATE_OPEN / GATE_CLOSED on the robot: with the trigger held and released, the gate servo
+    // must be quiet. If it hums or buzzes while not moving it is stalled against something - move the
+    // value 0.01 at a time away from that end until it is quiet (and SlingerUp still triggers).
+    static final double GATE_OPEN = 0.79;
+    static final double GATE_CLOSED = 0.035;
+    static final double GATE_CLOSE_DELAY = 0.3;     // s gate stays open after shooting so the last pollen clears
+    static final double SLINGER_LOST_TIME = 0.2;    // s without SlingerUp before feeding stops (gate knocked shut)
+    static final double INTAKE_TRANSFER = 0.36;     // transfer power while intaking, try 0.2 to push less on the closed gate
+
+    private boolean wasShooting = false;
+    private final ElapsedTime gateCloseTimer = new ElapsedTime();
+    private final ElapsedTime slingerLostTimer = new ElapsedTime();
     boolean Undertempo;
 
     UtilitiesEnhanced utils = new UtilitiesEnhanced();
+  //  UtilitiesEnhanced.RelativeTagEstimate tagEstimate;
+
     @Override
     public void init() {
         utils.init(hardwareMap, "FALSE");
 
+        utils.SetGate(GATE_CLOSED);
         utils.SetSweep(0.08);
-        utils.SetFeeder(0.0);
     }
 
     @Override
@@ -68,16 +72,14 @@ public class TeleopNoGate extends OpMode {
     }
 
 
-
     @Override
     public void start() {
-        utils.SetShooterVelocity(SHOOTER_SPEED); // Turret power
+        utils.SetShooterVelocity(1450); // Turret power
     }
 
     @Override
     public void loop() {
         // Update Pinpoint odometry & relative tag tracking once per loop
-
         boolean aPressed = gamepad1.a || gamepad2.a;
         if (aPressed && !prevA) {
             UseOdometry = !UseOdometry;
@@ -85,7 +87,6 @@ public class TeleopNoGate extends OpMode {
         prevA = aPressed;
 
         double x = utils.GetDistance();
-
 
         forward = gamepad1.left_stick_y;
         strafe  = gamepad1.left_stick_x;
@@ -106,49 +107,63 @@ public class TeleopNoGate extends OpMode {
             utils.SetShooterVelocity(Velocity); // Turret power
         }
 
-        boolean shooterReady = utils.isTurretAtSpeed(Velocity);
-
-        if (utils.IsAligned() && shooterReady) {
+        if(utils.IsAligned() && utils.isTurretAtSpeed(Velocity)) {
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
-        } else {
-            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
-        }
+        } else {utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);}
 
         if (gamepad1.right_trigger > 0.1) { // outtake / auto-align takes priority over other mechanism buttons
+            utils.SetGate(GATE_OPEN);
+            wasShooting = true;
 
-            // Feeder acts as the gate: wait once for the shooter to reach speed, then keep feeding
-            // while the trigger is held (speed dips after each pollen, the shooter PID recovers)
-            if (shooterReady) {
-                readyForShot = true;
+            // SlingerUp = gate confirmed open. If it goes away for SLINGER_LOST_TIME (gate knocked
+            // partly shut), stop feeding so pollen is not pushed into the gate.
+            if (utils.SlingerUp()) {
+                slingerReachedForShot = true;
+                slingerLostTimer.reset();
+            } else if (slingerLostTimer.seconds() >= SLINGER_LOST_TIME) {
+                slingerReachedForShot = false;
             }
 
-            // left trigger = shoot without waiting for alignment
-            if (readyForShot && (utils.IsAligned() || gamepad1.left_trigger > 0.1)) {
+            if (slingerReachedForShot && (utils.IsAligned() || gamepad1.left_trigger > 0.1) ) {
                 utils.Setintake(0.7, 0.36); // shooting speed adjust
                 utils.SetFeeder(1.0);
             } else {
                 utils.Setintake(0.0, 0.0);
-                // not ready yet: hold pollen back. Ready but lost alignment: just pause
-                utils.SetFeeder(readyForShot ? 0.0 : FEEDER_HOLD);
+                utils.SetFeeder(0.0);
             }
         } else {
-            readyForShot = false;
+            slingerReachedForShot = false;
 
-            if (gamepad1.right_bumper || gamepad2.right_bumper) {
+            // Just let go of the shoot trigger: stop feeding now, but keep the gate open a moment
+            // so the last pollen clears instead of the gate closing onto it.
+            if (wasShooting) {
+                wasShooting = false;
+                gateCloseTimer.reset();
+            }
+
+            if (gateCloseTimer.seconds() < GATE_CLOSE_DELAY) {
+                utils.Setintake(0.0, 0.0);
+                utils.SetFeeder(0.0);
+                utils.SetGate(GATE_OPEN);
+            } else if (gamepad1.right_bumper || gamepad2.right_bumper) {
                 utils.SetSweep(0.92);
-                utils.Setintake(0.7, 0.36);
-                utils.SetFeeder(FEEDER_HOLD);
+                utils.Setintake(0.7, INTAKE_TRANSFER);
+                utils.SetFeeder(0.0);
+                utils.SetGate(GATE_CLOSED);
             } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) { // intake
-                utils.Setintake(0.7, 0.36);
-                utils.SetFeeder(FEEDER_HOLD);
+                utils.Setintake(0.7, INTAKE_TRANSFER);
+                utils.SetFeeder(0.0);
+                utils.SetGate(GATE_CLOSED);
                 utils.SetSweep(0.07);
-            } else if (gamepad1.left_bumper) { // reverse / unjam
+            } else if (gamepad1.left_bumper || gamepad2.right_trigger > 0.1) {
                 utils.Setintake(-0.5, -0.5);
                 utils.SetFeeder(-1.0);
+                utils.SetGate(GATE_CLOSED);
                 utils.SetSweep(0.07);
-            } else {
+            }else {
                 utils.Setintake(0.0, 0.0);
-                utils.SetFeeder(FEEDER_HOLD);
+                utils.SetFeeder(0.0);
+                utils.SetGate(GATE_CLOSED);
                 utils.SetSweep(0.07);
             }
         }
@@ -158,10 +173,20 @@ public class TeleopNoGate extends OpMode {
         Undertempo = utils.getTurretVelocity() < Velocity;
 
         // Telemetry updates
+        //telemetry.addData("tx:", utils.TX());
         telemetry.addData("aligned?:", utils.IsAligned());
         telemetry.addData("Using Odometry:", UseOdometry);
-        telemetry.addData("Shooter at speed:", shooterReady);
-        telemetry.addData("Ready for shot:", readyForShot);
+       // telemetry.addData("Distance:", x);
+        //telemetry.addData("Tag Track Valid:", tagEstimate != null && tagEstimate.valid);
+        //telemetry.addData("Fresh LL Lock:", tagEstimate != null && tagEstimate.fromFreshLimelight);
+       /* if (tagEstimate != null && tagEstimate.valid) {
+            telemetry.addData("Moved Fwd / Left (in):", "%.1f / %.1f",
+                    tagEstimate.movedForward, tagEstimate.movedLeft);
+            telemetry.addData("Moved Heading (deg):", "%.1f", tagEstimate.movedHeadingDeg);
+            telemetry.addData("Tag Rel Fwd / Left (in):", "%.1f / %.1f",
+                    tagEstimate.tagRelForward, tagEstimate.tagRelLeft);
+            telemetry.addData("Tag Bearing (deg):", "%.1f", tagEstimate.tagBearingDeg);
+        }*/
         telemetry.addData("Commanded Velocity:", Velocity);
         telemetry.addData("Actual Velocity", utils.getTurretVelocity());
         telemetry.addData("Running low:", Undertempo);
@@ -171,6 +196,5 @@ public class TeleopNoGate extends OpMode {
     @Override
     public void stop() {
         utils.Setintake(0, 0);
-        utils.SetFeeder(0);
     }
 } // End of class

@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autonoumous;
+package org.firstinspires.ftc.teamcode.AutosOLD.Autonoumous;
 
 
 import com.pedropathing.api.Paths;
@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.Teleops.Utilities;
+import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
 @Disabled
 @Autonomous
 public class AutoThreeClose extends OpMode {
