@@ -14,10 +14,9 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
-@Disabled
+
 @Autonomous
 public class twoTipFullAuto extends OpMode{
 
@@ -31,8 +30,8 @@ public class twoTipFullAuto extends OpMode{
     private final Pose point2Start = poseFactory.of(56, 20, 270);
     private final Pose point2 = poseFactory.of(24, 46.6733, 180);
     private final Pose point3Start = poseFactory.of(24, 46.6733, 180);
-    private final Pose point3 = poseFactory.of(20, 46.67, 180);
-    private final Pose point4Start = poseFactory.of(20, 46.67, 180);
+    private final Pose point3 = poseFactory.of(20, 50.67, 180);
+    private final Pose point4Start = poseFactory.of(20, 50.67, 180);
     private final Pose point4 = poseFactory.of(22, 46.67, 180);
     private final Pose point5Start = poseFactory.of(22, 46.67, 180);
     private final Pose point5 = poseFactory.of(56, 120, 90);
@@ -40,8 +39,8 @@ public class twoTipFullAuto extends OpMode{
     private final Pose point6Start = poseFactory.of(56, 120, 90);
     private final Pose point6 = poseFactory.of(46.5, 110, 90);
     private final Pose point7Start = poseFactory.of(46.5, 110, 90);
-    private final Pose point7 = poseFactory.of(46.624, 116, 90);
-    private final Pose point8Start = poseFactory.of(46.624, 116, 90);
+    private final Pose point7 = poseFactory.of(46.624, 118, 90);
+    private final Pose point8Start = poseFactory.of(46.624, 118, 90);
     private final Pose point8 = poseFactory.of(56, 120, 90);
     private final Pose point8Control1 = poseFactory.of(45.9332, 94.6294, 0);
     private final Pose point9Start = poseFactory.of(56, 120, 0);
@@ -62,7 +61,7 @@ public class twoTipFullAuto extends OpMode{
 
     private int pathState = 0;
 
-    private static final double FALLBACK_VELOCITY = 1450;
+    private static final double FALLBACK_VELOCITY = 1550;
     private static final double SPINUP_TIMEOUT = 1.5;
     private static final double FEED_TIME = 3.0;
 
@@ -212,7 +211,7 @@ public class twoTipFullAuto extends OpMode{
             case 4:
                 if (!follower.isBusy()) {
                     utilities.Setintake(0.7, 0.36);
-                    //utilities.SetSweep(0.81);
+                    utilities.SetSweep(0.85);
                     pathState = 5;
                     timer.reset();
                 }
@@ -237,7 +236,7 @@ public class twoTipFullAuto extends OpMode{
             case 7:
                 if (!follower.isBusy()) {
                     utilities.Setintake(0.0, 0.0);
-                    //utilities.SetSweep(0.01);
+                    utilities.SetSweep(0.01);
                     pathState = 8;
                     timer.reset();
                 }
@@ -269,7 +268,7 @@ public class twoTipFullAuto extends OpMode{
 
             case 11:
                 if (!follower.isBusy()) {
-                    //utilities.SetSweep(0.81);
+                    utilities.SetSweep(0.85);
                     pathState = 12;
                     timer.reset();
                 }
@@ -293,7 +292,7 @@ public class twoTipFullAuto extends OpMode{
 
             case 14:
                 if (!follower.isBusy()) {
-                    //utilities.SetSweep(0.01);
+                    utilities.SetSweep(0.01);
                     beginShot();
                     pathState = 15;
                     timer.reset();
