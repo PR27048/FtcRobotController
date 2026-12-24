@@ -184,7 +184,7 @@ public class RedhiveDown extends OpMode {
 
             case COLLECT_FLOWER:
                 if (pathDone()) {
-                    // TODO: run your flower collect action here, if it needs one
+                    //flowerrrrrr intake
                     followPath(State.PARK, turningLine(CollectFlower, Park), PARK_TIMEOUT);
                 }
                 break;
@@ -198,7 +198,7 @@ public class RedhiveDown extends OpMode {
 
             case TO_HIVE_SHOT:
                 if (pathDone()) {
-                    // TODO: run your hive tipping action here, and wait for it to finish
+                    //do da hive tip here and wait for finish
                     followPath(State.BACK_TO_MIDDLE, turningLine(HiveUpShot, MiddleZone), CROSS_FIELD_TIMEOUT);
                 }
                 break;

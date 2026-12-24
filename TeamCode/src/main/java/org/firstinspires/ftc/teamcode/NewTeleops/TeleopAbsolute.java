@@ -65,9 +65,9 @@ public class TeleopAbsolute extends OpMode {
         Pose currentPose = follower.pose();
 
         forward = gamepad1.left_stick_y;
-        strafe  =  gamepad1.left_stick_x;
-        rotate  =  gamepad1.right_stick_x;
-        speed   =  1.0; // full speed default
+        strafe  = gamepad1.left_stick_x;
+        rotate  = gamepad1.right_stick_x;
+        speed   = 1.0; // full speed default
         int tagId = utils.getDetectedTagId();
 
         if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
