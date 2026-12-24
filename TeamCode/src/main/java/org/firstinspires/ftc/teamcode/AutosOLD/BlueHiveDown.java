@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.AutosOLD;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -13,7 +13,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.internal.hardware.android.FakeAndroidBoard;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
@@ -76,7 +75,7 @@ public class BlueHiveDown extends OpMode {
     private static final double SWEEP_SHAKE = 0.03;        // how far the sweep shakes back, keep small (sweep is delicate)
     private static final double SWEEP_SHAKE_TIME = 0.2;    // seconds per shake step
     private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
-    private static final double HIVE_WAIT_TIME = 4.0;      // no hive seen for this long before a throw -> park, keep the pollen
+    private static final double HIVE_WAIT_TIME = 7.0;      // no hive seen for this long before a throw -> park, keep the pollen
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1;

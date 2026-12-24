@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.AutosOLD;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -17,61 +17,68 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 /*
-- Red alliance, start position at the top wall (2nd hive side), two throws.
-- Heading is the intake (front) direction. At 90 the intake faces the top wall
-- and the shooter (back) faces the hive.
+ * Red alliance, start position at the top wall (2nd hive side), two throws.
+ * Heading is the intake (front) direction. At 90 the intake faces the top wall
+ * and the shooter (back) faces the hive.
  *
--  1. Throw preloaded pollen into the hive from the start pose
--  2. path1 - back off the wall
--  3. path2 - line up under the pollen at the top wall
--  4. path3 - drive up to the wall with intake running, grab pollen + wiggle
--  5. Turn / step out slightly from the flower to face the hive & spin up shooter
--  6. Throw grabbed pollen
--  7. Park at point8 (same parking position)
+ *  1. Throw preloaded pollen into the hive from the start pose
+ *  2. path1 - back off the wall
+ *  3. path2 - line up under the pollen at the top wall
+ *  4. path3 - drive up to the wall with intake running, grab pollen
+ *  5. path4 - back off the wall
+ *  6. path5 - move over to the throw lane (shooter spins up)
+ *  7. path6 - drive up near the wall to the throw spot
+ *  8. Throw grabbed pollen
+ *  9. path7 - back off the wall
+ * 10. path8 - park
  */
+@Autonomous(name = "RedHiveDownFaster")
 @Disabled
-@Autonomous(name = "RedHiveDownEfficient")
-public class RedHiveDownEfficient extends OpMode {
+public class RedHiveDownFaster extends OpMode {
 
     //  private final Utilities utilities = new Utilities();
     private final AutoUtilities utilities = new AutoUtilities();
     private final PoseFactory poseFactory = PoseFactory.degrees();
-
-    private static final double HIVE_TURN_HEADING = 90.0; // shooter on back faces hive at 90 deg
 
     private final Pose start = poseFactory.of(59.5006, 133.655, 90);
     private final Pose point1 = poseFactory.of(59.8691, 124.2533, 90);
     private final Pose point2Start = poseFactory.of(59.8691, 124.2533, 90);
     private final Pose point2 = poseFactory.of(47.9312, 114.0549, 90);
     private final Pose point3Start = poseFactory.of(47.9312, 114.0549, 90);
-    private final Pose point3 = poseFactory.of(47.1921, 128.7, 92); // changed angle
+    private final Pose point3 = poseFactory.of(47.1921, 128.7, 92); //changed angle
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point3
-    private final Pose wiggleA = poseFactory.of(48.6921, 129.6, 91);
-    private final Pose wiggleB = poseFactory.of(48.6921, 124.5, 91);
-    private final Pose[] wigglePoints = {wiggleA, wiggleB,wiggleA,wiggleB,wiggleA};
-
-    // Turn in place / slightly clear the wall from the flower to face the hive without going back to start
-    private final Pose turnToHivePose = poseFactory.of(59, 128.7, 91);
-
-    // Keep the original parking pose
-    private final Pose parkPose = poseFactory.of(12.5462, 118.3882, 90);
+    private final Pose wiggleA = poseFactory.of(48.6921, 128.7, 91);
+    private final Pose wiggleB = poseFactory.of(45.6921, 128.7, 91);
+    private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point3};
+    private final Pose point4Start = poseFactory.of(47.1921, 128.7, 92);
+    private final Pose point4 = poseFactory.of(47.4653, 119.9219, 90);
+    private final Pose point5Start = poseFactory.of(47.4653, 119.9219, 90);
+    private final Pose point5 = poseFactory.of(59.4142, 125.7162, 90);
+    private final Pose point6Start = poseFactory.of(59.4142, 125.7162, 90);
+    private final Pose point6 = poseFactory.of(59.4241, 133, 90); //131.968 - here
+    private final Pose point7Start = poseFactory.of(59.4241, 133, 90);
+    private final Pose point7 = poseFactory.of(59.0436, 125.6053, 90);
+    private final Pose point8Start = poseFactory.of(59.0436, 125.6053, 90);
+    private final Pose point8 = poseFactory.of(12.5462, 118.3882, 90);
 
     // Tune values
     private static final int RED_PIPELINE = 2;
     private static final double FALLBACK_VELOCITY = 1460;  // used when the Limelight can't see the hive
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
-    private static final double FEED_TIME = 2.5;           // seconds to feed pollen into the shooter
+    private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
     private static final double INTAKE_DWELL = 2.0;        // seconds to sit at the wall with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
-    private static final double WIGGLE_TIMEOUT = 0.5;      // seconds max per wiggle move
-    private static final double HIVE_WAIT_TIME = 4.0;      // no hive seen for this long before a throw -> park, keep the pollen
+    private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
-    private static final double PATH1_TIMEOUT = 1.0;
+    private static final double PATH1_TIMEOUT = 1;
     private static final double PATH2_TIMEOUT = 1.0;
-    private static final double PATH3_TIMEOUT = 1.0; // 2.0
-    private static final double TURN_TO_HIVE_TIMEOUT = 1.2;
-    private static final double PARK_TIMEOUT = 3.0;
+    private static final double PATH3_TIMEOUT = 1.0; //2.0
+    private static final double PATH4_TIMEOUT = 1.3; //1.5
+    private static final double PATH5_TIMEOUT = 1.3;
+    private static final double PATH6_TIMEOUT = 1;
+    private static final double PATH7_TIMEOUT = 1.3;
+    private static final double PATH8_TIMEOUT = 3.0;
 
     private Follower follower;
     private final ElapsedTime timer = new ElapsedTime();
@@ -82,16 +89,19 @@ public class RedHiveDownEfficient extends OpMode {
     private Path firstPath;
     private Path secondPath;
     private Path thirdPath;
+    private Path fourthPath;
+    private Path fifthPath;
+    private Path sixthPath;
+    private Path seventhPath;
+    private Path eighthPath;
 
     private int pathState = 0;
     private double velocity = FALLBACK_VELOCITY;
     private boolean feeding = false;
     private int wiggleStep = 0;
-    private String hiveStatus = "not checked";
     private List<LynxModule> allHubs;
     double gateOpenPos = 0.8;
     double gateClosePos = 0.08;
-
     public Path path1() {
         return Paths.line(start, point1).linear(start, point1);
     }
@@ -104,9 +114,24 @@ public class RedHiveDownEfficient extends OpMode {
         return Paths.line(point3Start, point3).linear(point3Start, point3);
     }
 
-    private Path buildParkPathFromCurrentPose() {
-        Pose current = follower.pose();
-        return Paths.line(current, parkPose).linear(current, parkPose);
+    public Path path4() {
+        return Paths.line(point4Start, point4).linear(point4Start, point4);
+    }
+
+    public Path path5() {
+        return Paths.line(point5Start, point5).linear(point5Start, point5);
+    }
+
+    public Path path6() {
+        return Paths.line(point6Start, point6).linear(point6Start, point6);
+    }
+
+    public Path path7() {
+        return Paths.line(point7Start, point7).linear(point7Start, point7);
+    }
+
+    public Path path8() {
+        return Paths.line(point8Start, point8).linear(point8Start, point8);
     }
 
     private void followPath(Path path, double timeout) {
@@ -121,6 +146,7 @@ public class RedHiveDownEfficient extends OpMode {
 
     // Same distance -> velocity curve as Teleop
     private double velocityFromDistance(double x) {
+
         return Range.clip(
                 (0.0255264) * x * x * x * x
                         - 3.66515 * x * x * x
@@ -129,14 +155,13 @@ public class RedHiveDownEfficient extends OpMode {
                         + 42541.8995,
                 1430, 1500);
     }
-
     private void updateShooterVelocity() {
         // HiveUp() null-checks the Limelight result, GetDistance() does not
         if (utilities.HiveUp()) {
             double x = utilities.GetDistance();
 
             if (!Double.isNaN(x) && x > 0) {
-                velocity = 1460; // velocityFromDistance(x);
+                velocity = 1460; //velocityFromDistance(x);
             }
         }
         // velocity = FALLBACK_VELOCITY;
@@ -164,7 +189,7 @@ public class RedHiveDownEfficient extends OpMode {
 
         // Only feed when the slinger is up and the shooter is at speed
         if (utilities.SlingerUp() && utilities.isTurretAtSpeed(velocity)) {
-            utilities.Setintake(0.7, 0.4); // slower transfer spaces the pollen out
+            utilities.Setintake(0.8, 0.8); // slower transfer spaces the pollen out
             utilities.SetFeeder(1.0);
         } else {
             utilities.Setintake(0.0, 0.0);
@@ -187,6 +212,7 @@ public class RedHiveDownEfficient extends OpMode {
 
     @Override
     public void init() {
+
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
         utilities.SetPipeline(RED_PIPELINE);
@@ -213,45 +239,32 @@ public class RedHiveDownEfficient extends OpMode {
         firstPath = path1();
         secondPath = path2();
         thirdPath = path3();
+        fourthPath = path4();
+        fifthPath = path5();
+        sixthPath = path6();
+        seventhPath = path7();
+        eighthPath = path8();
     }
 
     @Override
     public void start() {
-        utilities.SetShooterVelocity(FALLBACK_VELOCITY); // spin up while the camera looks for the hive
-        timer.reset();
-        pathState = 20;
+        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
+        beginShot();
+        pathState = 1;
     }
 
     @Override
     public void loop() {
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+
         // Refresh all hub sensor/encoder data once at the start of the loop
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
-        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+
         follower.update();
 
         switch (pathState) {
-            case 20: // hive check before the preload throw: hive up -> throw, not seen for 4 s -> park
-                if (utilities.HiveUp()) {
-                    hiveStatus = "up, throwing preload";
-                    beginShot();
-                    pathState = 1;
-                } else if (timer.seconds() >= HIVE_WAIT_TIME) {
-                    hiveStatus = "not up for 4 s, park (kept preload)";
-                    stopShooting();
-                    followPath(firstPath, PATH1_TIMEOUT); // back off the wall first
-                    pathState = 22;
-                }
-                break;
-
-            case 22: // backed off the wall, go park
-                if (pathDone()) {
-                    followPath(buildParkPathFromCurrentPose(), PARK_TIMEOUT);
-                    pathState = 12;
-                }
-                break;
-
             case 1: // throw preloaded pollen from the start pose
                 if (updateShot()) {
                     followPath(firstPath, PATH1_TIMEOUT);
@@ -269,7 +282,8 @@ public class RedHiveDownEfficient extends OpMode {
 
             case 3: // lined up under the pollen, drive up to the wall with intake on
                 if (pathDone()) {
-                    utilities.Setintake(0.7, 0.4);
+                    utilities.Setintake(0.85, 0.4);
+                    //utilities.SetSweep(0.85);
                     followPath(thirdPath, PATH3_TIMEOUT);
                     pathState = 4;
                 }
@@ -283,7 +297,7 @@ public class RedHiveDownEfficient extends OpMode {
                 }
                 break;
 
-            case 5: // wiggle under the flower, then turn to face the hive
+            case 5: // let the intake finish grabbing pollen, keep it running while backing off
                 if (pathDone()) {
                     if (wiggleStep < wigglePoints.length) {
                         Pose from = (wiggleStep == 0) ? point3 : wigglePoints[wiggleStep - 1];
@@ -291,46 +305,60 @@ public class RedHiveDownEfficient extends OpMode {
                         followPath(Paths.line(from, to).linear(from, to), WIGGLE_TIMEOUT);
                         wiggleStep++;
                     } else {
-                        utilities.Setintake(0.0, 0.0);
-                        utilities.SetShooterVelocity(FALLBACK_VELOCITY);
-                        Pose current = follower.pose();
-                        followPath(Paths.line(current, turnToHivePose).linear(current, turnToHivePose), TURN_TO_HIVE_TIMEOUT);
-                        pathState = 9;
+                        followPath(fourthPath, PATH4_TIMEOUT); //excessive
+                        pathState = 6;
                     }
                 }
+
                 break;
 
-            case 9: // turned to face the hive, start the hive check
+            case 6: // backed off the wall, bring the sweep in
+                utilities.SetSweep(0.07); //moved from case start of case 6
+
                 if (pathDone()) {
                     timer.reset();
-                    pathState = 21;
+                    pathState = 7;
                 }
                 break;
 
-            case 21: // hive check: hive up -> throw, not seen for 4 s -> park without throwing
-                if (utilities.HiveUp()) {
-                    hiveStatus = "up, throwing";
+            case 7: // hold for 1.5 s while the sweep moves (follower.update() keeps holding the pose)
+                if (timer.seconds() >= 0.1) {
+                    utilities.Setintake(0.0, 0.0);
+                    utilities.SetShooterVelocity(FALLBACK_VELOCITY); // spin up early to save time
+                    followPath(fifthPath, PATH5_TIMEOUT);
+                    pathState = 8;
+                }
+                break;
+
+            case 8: // drive up to the launching spot near the wall
+                if (pathDone()) {
+                    followPath(sixthPath, PATH6_TIMEOUT);
+                    pathState = 9;
+                }
+                break;
+
+            case 9: // only start the throw once the robot has stopped at the throw spot
+                if (pathDone()) {
                     beginShot();
                     pathState = 10;
-                } else if (timer.seconds() >= HIVE_WAIT_TIME) {
-                    hiveStatus = "not up for 4 s, park (kept pollen)";
-                    stopShooting();
-                    followPath(buildParkPathFromCurrentPose(), PARK_TIMEOUT);
-                    pathState = 12;
                 }
                 break;
 
-            case 10: // throw grabbed pollen, then park at point8
-
+            case 10: // throw grabbed pollen
                 if (updateShot()) {
-                    followPath(buildParkPathFromCurrentPose(), PARK_TIMEOUT);
+                    followPath(seventhPath, PATH7_TIMEOUT);
+                    pathState = 11;
+                }
+                break;
+
+            case 11: // backed off the wall, go park
+                if (pathDone()) {
+                    followPath(eighthPath, PATH8_TIMEOUT);
                     pathState = 12;
                 }
                 break;
 
             case 12: // park
-                utilities.SetSweep(0.07);
-
                 if (pathDone()) {
                     stopShooting();
                     pathState = 13;
@@ -342,8 +370,6 @@ public class RedHiveDownEfficient extends OpMode {
         }
 
         telemetry.addData("Path State", pathState);
-        telemetry.addData("Hive", hiveStatus);
-        telemetry.addData("Hive seen now", utilities.HiveUp());
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
         telemetry.addData("Commanded Velocity", velocity);

@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autos;
+package org.firstinspires.ftc.teamcode.AutosOLD;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -18,15 +18,14 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 /*
- * Blue alliance, start position at the top wall. Same as RedFullStart with every point turned
- * 180 degrees around the field center (x -> 141.5 - x, y -> 141.5 - y, heading + 180).
- * Heading is the intake (front) direction. At 90 the intake faces the top wall and the
- * shooter (back) faces the hive.
- * Throw code is the same as RedPartialTest.
+ * Red alliance, start position at the bottom wall. Coordinates are exactly as in red-PartialStartPos.pp.
+ * Heading is the intake (front) direction. At 270 the intake faces the bottom wall and the
+ * shooter (back) faces the hive. The start heading is 270 to match path1 (the file's start says 90,
+ * which makes Pedro drive the whole field mirrored). Throw code is the same as RedPartialTest.
  *
  *  1. Throw preloaded pollen from the start pose
  *  2. path1 - back off the wall
- *  3. path2 - strafe to the top-right corner
+ *  3. path2 - strafe to the bottom-left corner
  *  4. path3 - drive into the pollen with intake running, grab pollen
  *  5. Wait 1.5 s so a hive that is tipping has time to finish
  *  6. path4 - back off the wall a little
@@ -34,78 +33,78 @@ import java.util.List;
  *  8. Camera check:
  *       hive standing:
  *         throw
- *         path6 - turn to 0 and line up with the Blue Alliance flower (sweep out)
+ *         path6 - turn to 180 and line up with the Red Alliance flower (sweep out)
  *         path7 - drive into the flower with intake running, grab pollen
  *         path8 - back out of the flower, sweep in
- *         path9 - move clear of the flower
+ *         path9 - turn to 90
  *         path10 - park
  *       hive tipped (keep the pollen):
- *         path5 -> path9 point - turn on the way right of the hive
+ *         path5 -> path9 point - turn to 90 on the way left of the hive
  *         path10 - park
- *         (straight from path5 to park would hit the top corner of the hive)
+ *         (straight from path5 to park would hit the bottom corner of the hive)
  */
 
-@Autonomous(name = "BlueFullStart")
+@Autonomous(name = "RedFullStart")
 @Disabled
-public class BlueFullStart extends OpMode {
+public class RedFullStart extends OpMode {
 
     private final AutoUtilities utilities = new AutoUtilities();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(84.2178, 133.6832, 90);
-    private final Pose point1 = poseFactory.of(84.2199, 126.5229, 90);
-    private final Pose point2Start = poseFactory.of(84.2199, 126.5229, 90);
-    private final Pose point2 = poseFactory.of(131.8313, 126.4145, 90);
-    private final Pose point3Start = poseFactory.of(131.8313, 126.4145, 90);
-    private final Pose point3 = poseFactory.of(132.6, 132.9, 90);
-    private final Pose point4Start = poseFactory.of(132.6, 132.9, 90); //y=132.6
-    private final Pose point4 = poseFactory.of(132.6561, 132.9, 90);
-    private final Pose point5Start = poseFactory.of(132.6561, 132.9, 90);
+    private final Pose start = poseFactory.of(57.2822, 7.8168, 270);
+    private final Pose point1 = poseFactory.of(57.2801, 14.9771, 270);
+    private final Pose point2Start = poseFactory.of(57.2801, 14.9771, 270);
+    private final Pose point2 = poseFactory.of(9.6687, 15.0855, 270);
+    private final Pose point3Start = poseFactory.of(9.6687, 15.0855, 270);
+    private final Pose point3 = poseFactory.of(8.9, 8.5, 270); //x=9.4 y=8.9
+    private final Pose point4Start = poseFactory.of(8.9, 8.5, 270); //y=9.7650
+    private final Pose point4 = poseFactory.of(9.0, 8.85, 270); //x=9.8 y=9.9
+    private final Pose point5Start = poseFactory.of(9.0, 8.85, 270);//y=9.8
     //case 9
-    private final Pose point5 = poseFactory.of(84.1008, 132.9, 90);
-    private final Pose point6Start = poseFactory.of(84.1008, 131.6318, 90);
-    private final Pose point6 = poseFactory.of(120.6741, 96.8176, 0);
+    private final Pose point5 = poseFactory.of(57.3992, 8.85, 270); //y=9.8
+    private final Pose point6Start = poseFactory.of(57.3992, 8.85, 270);
+    private final Pose point6 = poseFactory.of(20.8259, 42.6824, 180); //46.6824
     //moving towards flower
-    private final Pose point7Start = poseFactory.of(120.6741, 96.8176, 0);
-    private final Pose point7 = poseFactory.of(125.65, 96.879, 2);
+    private final Pose point7Start = poseFactory.of(20.8259, 42.6824, 180);
+    private final Pose point7 = poseFactory.of(14.85, 42.6210, 182); //x = 13.8742 to see if it stops ramming to flower
     // Wiggle under the flower: slide 1.5 in each way along the flower and back to point7
-    private final Pose wiggleA = poseFactory.of(125.65, 98.379, 2);
-    private final Pose wiggleB = poseFactory.of(125.65, 95.379, 2);
+    private final Pose wiggleA = poseFactory.of(14.85, 44.121, 182);
+    private final Pose wiggleB = poseFactory.of(14.85, 41.121, 182);
     private final Pose[] wigglePoints = {wiggleA, wiggleB, wiggleA, wiggleB, point7};
-    private final Pose point8Start = poseFactory.of(126.65, 96.879, 1);
-    private final Pose point8 = poseFactory.of(119.8477, 96.8859, 0);
+    private final Pose point8Start = poseFactory.of(14.85, 42.6210, 182); //x= 13.8742
+    private final Pose point8 = poseFactory.of(22.6523  , 44.6141, 180);
     //case 14 - moving away from flower
-    private final Pose point9Start = poseFactory.of(119.8477, 94.8859, 0);
-    private final Pose point9 = poseFactory.of(119.818, 93.3512, 0);
-
-    //case 15 - on the other side to throw
-    private final Pose point10Start = poseFactory.of(119.818, 93.3512, 0);
-    private final Pose point10 = poseFactory.of(104.0347, 31.5781, 270);
-    private final Pose point11Start = poseFactory.of(104.0347, 31.5781, 270);
-    private final Pose point11 = poseFactory.of(83.5858, 19.6, 270);//y=15.6
-    private final Pose point12Start = poseFactory.of(83.5858, 19.6, 270);
-    private final Pose point12 = poseFactory.of(83.5759, 15.9, 270);
-    private final Pose point13Start = poseFactory.of(83.5759, 15.9, 270);
-    private final Pose point13 = poseFactory.of(83.5764, 28.8947, 270);
-    private final Pose point14Start = poseFactory.of(83.5764, 28.8947, 270);
-    private final Pose point14 = poseFactory.of(128.9538, 30.1118, 270);
-//go park after flower
-private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
-    private final Pose point30 = poseFactory.of(119.818, 93.3512, 0);
+    private final Pose point9Start = poseFactory.of(22.6523, 46.6141, 180);
+    private final Pose point9 = poseFactory.of(22.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
     //case 15 - park
-    private final Pose point31Start = poseFactory.of(119.818, 93.3512, 0);
-    private final Pose point31 = poseFactory.of(128.225, 52.6631, 0);
+    private final Pose point10Start = poseFactory.of(22.6820, 48.1488, 180);
+    private final Pose point10 = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
+    private final Pose point11Start = poseFactory.of(37.4653, 109.9219, 90); //47.4653, 119.9219
+    private final Pose point11 = poseFactory.of(58.4142, 125.9, 90);
+    private final Pose point12Start = poseFactory.of(58.4142, 125.9, 90);
+    private final Pose point12 = poseFactory.of(58.4241, 126, 90); //throw spot y=133
+    private final Pose point13Start = poseFactory.of(58.4241, 126, 90); //y=133 x=59
+    private final Pose point13 = poseFactory.of(60.0436, 113.6053, 90);//x=59
+    private final Pose point14Start = poseFactory.of(60.0436, 113.6053, 90);
+    private final Pose point14 = poseFactory.of(12.5462, 113.3882, 90);
+//go park after flower
+    private final Pose point30Start = poseFactory.of(21.6523, 46.6141, 180);
+    private final Pose point30 = poseFactory.of(21.6820, 48.1488, 180); //changed angle from 180 to 90 for all below
+    //case 15 - park
+    private final Pose point31Start = poseFactory.of(21.6820, 48.1488, 180);
+    private final Pose point31 = poseFactory.of(13.2750, 88.8369, 180); //y=93.8369
 
     // Tune values
-    private static final int BLUE_PIPELINE = 3;
+    private static final int RED_PIPELINE = 2;
     private static final double FALLBACK_VELOCITY = 1460;  // shooter speed
     private static final double SPINUP_TIMEOUT = 1.5;      // seconds to wait for shooter to reach speed
     private static final double FEED_TIME = 3.0;           // seconds to feed pollen into the shooter
-    private static final double CORNER_WAIT = 1.5;         // seconds in the corner, intake running, hive settles
+    private static final double CORNER_WAIT = 1.5;         // 1.5 seconds in the corner, intake running, hive settles
     private static final double INTAKE_DWELL = 2.0;        // seconds at the flower with intake running
     private static final double SWEEP_WAIT = 1.5;          // seconds to hold while the sweep moves in
-    private static final double CAMERA_CHECK_TIME = 0.5;   // seconds to look for the hive before calling it tipped
+    private static final double CAMERA_CHECK_TIME = 0.4;   // 0.5 seconds to look for the hive before calling it tipped
     private static final double WIGGLE_TIMEOUT = 0.6;      // seconds max per wiggle move
+
     // Max seconds per path. If the robot can't reach the end (wall, pollen in the way)
     // isBusy() never goes false, so move on after this instead of getting stuck.
     private static final double PATH1_TIMEOUT = 1.5;
@@ -208,25 +207,25 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
         feeding = false;
         shotTimer.reset();
     }
-
     private void updateShooterVelocity() {
         // HiveUp() null-checks the Limelight result, GetDistance() does not
         if (utilities.HiveUp()) {
             double x = utilities.GetDistance();
 
             if (!Double.isNaN(x) && x > 0) {
-                //velocity = 1450; //velocityFromDistance(x);
+                // velocity = 1450; //velocityFromDistance(x);
             }
         }
         //velocity = FALLBACK_VELOCITY;
         utilities.SetShooterVelocity(FALLBACK_VELOCITY);
     }
-
     // Call every loop while shooting, returns true once all pollen has been thrown
     private boolean updateShot() {
         updateShooterVelocity();
+        //utilities.SetShooterVelocity(FALLBACK_VELOCITY);
         //utilities.SetGate(0.79);
         utilities.SetGate(gateOpenPos);
+
         if (!feeding) {
             if (utilities.isTurretAtSpeed(FALLBACK_VELOCITY) || shotTimer.seconds() >= SPINUP_TIMEOUT) {
                 feeding = true;
@@ -255,18 +254,16 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
         utilities.Setintake(0.0, 0.0);
         utilities.SetFeeder(0.0);
         utilities.SetGate(gateClosePos);
-       // utilities.SetGate(0.08);
         utilities.SetShooterVelocity(0);
     }
 
     @Override
     public void init() {
-        //utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
+
         // Utilities must init before the follower so Pedro's motor directions win
         utilities.init(hardwareMap, "auto");
-        utilities.SetPipeline(BLUE_PIPELINE);
+        utilities.SetPipeline(RED_PIPELINE);
         utilities.SetGate(gateClosePos);
-       // utilities.SetGate(0.08);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -318,7 +315,8 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
-        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.BLUE);
+        utilities.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+
         follower.update();
 
         switch (pathState) {
@@ -413,7 +411,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
                 }
                 break;
 
-            case 12: // wiggle side to side under the flower, intake running, to push the pollen out
+            case 12: // let the intake finish grabbing pollen, keep it running while backing out
                 if (pathDone()) {
                     if (wiggleStep < wigglePoints.length) {
                         Pose from = (wiggleStep == 0) ? point7 : wigglePoints[wiggleStep - 1];
@@ -425,6 +423,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
                         pathState = 13;
                     }
                 }
+
                 break;
 
             case 13: // backed out of the flower, bring the sweep in
@@ -435,7 +434,7 @@ private final Pose point30Start = poseFactory.of(119.8477, 94.8859, 0);
                 }
                 break;
 
-            case 14: // hold for 1.5 s while the sweep moves, then move clear of the flower
+            case 14: // hold for 1.5 s while the sweep moves, then turn to 90
                 if (timer.seconds() >= SWEEP_WAIT) {
                     utilities.Setintake(0.0, 0.0);
                     followPath(thirtyPath, PATH9_TIMEOUT);

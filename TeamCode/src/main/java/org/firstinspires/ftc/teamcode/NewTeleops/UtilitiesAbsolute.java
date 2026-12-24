@@ -8,6 +8,7 @@ import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -29,12 +30,20 @@ public class UtilitiesAbsolute {
     private TouchSensor FireReady;
 
     private RevBlinkinLedDriver blinkin;
-    private Servo Feeder, FrontalSweep, TurretServo1,TurretServo2;
+    private DistanceSensor distanceSensor;
+
+    private Servo Gate, FlowerIntake, TurretServo1,TurretServo2;
     private ElapsedTime driveTimer = new ElapsedTime();
+
+    private ElapsedTime DistanceTimer = new ElapsedTime();
+    private boolean detection = false;
+
 
     private Limelight3A limelight;
     int currentPipeline = 2; // 2 = red
     private final double DEAD_ZONE_DEG = 4.0;
+
+    private double KP = 0.2; //limelight vision tracking tuning-constant
 
     // --- Pinpoint odometry & relative tag tracking state ---
     private GoBildaPinpointDriver pinpoint;
@@ -54,6 +63,8 @@ public class UtilitiesAbsolute {
         Shooter2 = hwMap.get(DcMotorEx.class, "Shooter2");
 
         FireReady = hwMap.get(TouchSensor.class, "FireReady");
+        distanceSensor = hwMap.get(DistanceSensor.class, "DistanceSensor");
+
 
         blinkin = hwMap.get(RevBlinkinLedDriver.class, "blinkin");
         // blinkin.setPattern(RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE);
@@ -67,15 +78,15 @@ public class UtilitiesAbsolute {
         Shooter2.setDirection(DcMotor.Direction.REVERSE);
         //-----------------------------------------------------------
 
-        Feeder = hwMap.get(Servo.class, "Feeder");
-        FrontalSweep = hwMap.get(Servo.class, "FrontalSweep");
-        TurretServo1 = hwMap.get(Servo.class, "TurretServo");
-        TurretServo2 = hwMap.get(Servo.class, "TurretServo");
+        Gate = hwMap.get(Servo.class, "Gate");
+        FlowerIntake = hwMap.get(Servo.class, "FlowerIntake");
+        TurretServo1 = hwMap.get(Servo.class, "TurretServo1");
+        TurretServo2 = hwMap.get(Servo.class, "TurretServo2");
 
 
         //-----------------------------------------------------------
-        HFeeder1 = hwMap.get(CRServo.class, "Hfeeder1");
-        HFeeder2 = hwMap.get(CRServo.class, "Hfeeder2");
+       // HFeeder1 = hwMap.get(CRServo.class, "Hfeeder1");
+        //HFeeder2 = hwMap.get(CRServo.class, "Hfeeder2");
         //-----------------------------------------------------------
 
         limelight = hwMap.get(Limelight3A.class, "limelight");
@@ -214,7 +225,10 @@ public class UtilitiesAbsolute {
     }
 
 
-
+    public void SetIntake(double intake, double transfer) {
+        Intake.setPower(intake);
+        Transfer.setPower(transfer);
+    }
 
     public int getDetectedTagId() {
         LLResult result = limelight.getLatestResult();
@@ -227,9 +241,51 @@ public class UtilitiesAbsolute {
         return -1;
     }
 
+    public void setGate(double pos) {
+        Gate.setPosition(pos);
+    }
+
+    public void setFlowerIntake(double pos) {
+        FlowerIntake.setPosition(pos);
+    }
     public void SetTurretAngle(double pos) {
         TurretServo1.setPosition(pos);
         TurretServo2.setPosition(pos);
+    }
+    public boolean HoldingFourPollen() {
+        double dist = distanceSensor.getDistance(DistanceUnit.INCH);
+
+        if (dist < 6.5) {
+            if (!detection) {
+                DistanceTimer.reset();
+                detection = true;
+            }
+
+            if (DistanceTimer.seconds() > 0.25) {
+                return true;
+            }
+        } else {
+            detection = false; // Reset when the distance is no longer < 6.5
+        }
+
+        return false;
+    }
+    public void VisionTracking() {
+        LLResult result = limelight.getLatestResult();
+
+        if (result == null || !result.isValid()) {
+            return; // hold last position
+        }
+        if (Math.abs(result.getTx()) > 1.0) { // more than one degree off
+            double AngleOffset = -result.getTx(); // do negative result.tx to flip
+            double servoAngle = 4.0 * AngleOffset;
+            servoAngle /= 1800.00;
+            servoAngle = TurretServo1.getPosition() + (servoAngle * KP);
+
+            servoAngle = Math.max(0.0, Math.min(1.0, servoAngle));
+
+            SetTurretAngle(servoAngle);
+        }
     }
     public double[] OdometryTracking(double HiveX, double HiveY) {
         if (pinpoint == null) {
@@ -263,7 +319,7 @@ public class UtilitiesAbsolute {
                 x,
                 y,
                 hd,
-                clampedTurretDeg
+                clampedTurretDeg,
         };
     }
 

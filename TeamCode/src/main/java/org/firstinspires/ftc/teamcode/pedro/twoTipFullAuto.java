@@ -1,11 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import static com.pedropathing.api.Paths.*;
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.hardwareMap;
-
-import android.location.SettingInjectorService;
-
-import org.firstinspires.ftc.teamcode.Teleops.Utilities;
+import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
 
 import com.pedropathing.api.Paths;
 

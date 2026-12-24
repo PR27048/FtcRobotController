@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Autonoumous;
+package org.firstinspires.ftc.teamcode.AutosOLD.Autonoumous;
 
 import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.follower.Follower;
 
-import org.firstinspires.ftc.teamcode.Teleops.Utilities;
+import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
