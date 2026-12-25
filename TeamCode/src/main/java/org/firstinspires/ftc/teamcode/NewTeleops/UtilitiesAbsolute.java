@@ -8,10 +8,13 @@ import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.TouchSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -31,8 +34,8 @@ public class UtilitiesAbsolute {
 
     private RevBlinkinLedDriver blinkin;
     private DistanceSensor distanceSensor;
-
-    private Servo Gate, FlowerIntake, TurretServo1,TurretServo2;
+    private ServoImplEx TurretServo1,TurretServo2;
+    private Servo Gate, FlowerIntake;
     private ElapsedTime driveTimer = new ElapsedTime();
 
     private ElapsedTime DistanceTimer = new ElapsedTime();
@@ -43,7 +46,7 @@ public class UtilitiesAbsolute {
     int currentPipeline = 2; // 2 = red
     private final double DEAD_ZONE_DEG = 4.0;
 
-    private double KP = 0.2; //limelight vision tracking tuning-constant
+    private double KP = 0.025; //limelight vision tracking tuning-constant
 
     // --- Pinpoint odometry & relative tag tracking state ---
     private GoBildaPinpointDriver pinpoint;
@@ -62,7 +65,7 @@ public class UtilitiesAbsolute {
         Shooter1 = hwMap.get(DcMotorEx.class, "Shooter1");
         Shooter2 = hwMap.get(DcMotorEx.class, "Shooter2");
 
-        FireReady = hwMap.get(TouchSensor.class, "FireReady");
+        //FireReady = hwMap.get(TouchSensor.class, "FireReady");
         distanceSensor = hwMap.get(DistanceSensor.class, "DistanceSensor");
 
 
@@ -80,8 +83,13 @@ public class UtilitiesAbsolute {
 
         Gate = hwMap.get(Servo.class, "Gate");
         FlowerIntake = hwMap.get(Servo.class, "FlowerIntake");
-        TurretServo1 = hwMap.get(Servo.class, "TurretServo1");
-        TurretServo2 = hwMap.get(Servo.class, "TurretServo2");
+        TurretServo1 = hwMap.get(ServoImplEx.class, "TurretServo1");
+        TurretServo1.setPwmRange(new PwmControl.PwmRange(500, 2500));
+
+        TurretServo2 = hwMap.get(ServoImplEx.class, "TurretServo2");
+        TurretServo2.setPwmRange(new PwmControl.PwmRange(500, 2500));
+
+        TurretServo2.setDirection(ServoImplEx.Direction.REVERSE);
 
 
         //-----------------------------------------------------------
@@ -96,6 +104,10 @@ public class UtilitiesAbsolute {
 
         FrontRight.setDirection(DcMotor.Direction.REVERSE);
         BackRight.setDirection(DcMotor.Direction.REVERSE);
+        FrontLeft.setDirection(DcMotor.Direction.REVERSE);
+        BackLeft.setDirection(DcMotor.Direction.FORWARD);
+
+
         FrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         FrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         BackLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -255,7 +267,7 @@ public class UtilitiesAbsolute {
     public boolean HoldingFourPollen() {
         double dist = distanceSensor.getDistance(DistanceUnit.INCH);
 
-        if (dist < 6.5) {
+        if (dist < 4) {
             if (!detection) {
                 DistanceTimer.reset();
                 detection = true;
@@ -277,14 +289,15 @@ public class UtilitiesAbsolute {
             return; // hold last position
         }
         if (Math.abs(result.getTx()) > 1.0) { // more than one degree off
-            double AngleOffset = -result.getTx(); // do negative result.tx to flip
+            double AngleOffset = result.getTx(); // do negative result.tx to flip
             double servoAngle = 4.0 * AngleOffset;
             servoAngle /= 1800.00;
             servoAngle = TurretServo1.getPosition() + (servoAngle * KP);
 
-            servoAngle = Math.max(0.0, Math.min(1.0, servoAngle));
+            servoAngle = Math.max(0.2, Math.min(1.0, servoAngle));
 
             SetTurretAngle(servoAngle);
+
         }
     }
     public double[] OdometryTracking(double HiveX, double HiveY) {
@@ -299,28 +312,29 @@ public class UtilitiesAbsolute {
         double y = pose.getY(DistanceUnit.INCH);
         double dx = HiveX - x;
         double dy = HiveY - y;
-        double hd = AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES));
+        double hd = -AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES)); //-
 
-        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
+        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx)); // dy,dx
 
-        double relativeTurretDeg = AngleUnit.normalizeDegrees(hd-targetHeadingDeg); //flip if needed??
+        // flip the sign here if the turret turns the wrong way
+        double turretDeg = -AngleUnit.normalizeDegrees(hd-targetHeadingDeg); //-
 
-        double clampedTurretDeg = Math.max(-225.0, Math.min(225.0, relativeTurretDeg));
-
-        if (TurretServo1 != null && TurretServo2 != null && Math.abs(clampedTurretDeg) >= DEAD_ZONE_DEG) {
-            double servoDeltaDeg = 4.0 * clampedTurretDeg;
-            double servoPosition = 0.5 + (servoDeltaDeg / 1800.0);
-            servoPosition = Math.max(0.0, Math.min(1.0, servoPosition));
-
-            SetTurretAngle(servoPosition);
+        // servo range 0.2 to 1.0 = -135 to 225 degrees of turret
+        if (turretDeg < -135.0) {
+            turretDeg += 360.0;
         }
 
-        return new double[]{
-                x,
-                y,
-                hd,
-                clampedTurretDeg,
-        };
+        if (TurretServo1 != null && TurretServo2 != null) {
+            double currentDeg = (TurretServo1.getPosition() - 0.5) * 450.0;
+            double change = Math.abs(turretDeg - currentDeg);
+
+            // ignore noise, and don't spin all the way around for a slight overshoot
+            if (change >= DEAD_ZONE_DEG && change <= 340.0) {
+                SetTurretAngle(0.5 + turretDeg / 450.0);
+            }
+        }
+
+        return new double[]{x, y, hd, turretDeg};
     }
 
     public void setOdometryPose(double xInches, double yInches, double headingDegrees) {

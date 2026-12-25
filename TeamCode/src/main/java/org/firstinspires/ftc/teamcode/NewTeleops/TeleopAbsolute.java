@@ -18,8 +18,8 @@ public class TeleopAbsolute extends OpMode {
     private boolean initprevdown = false;
     boolean Undertempo;
 
-    private double HIVE_X_IN = 0;
-    private double HIVE_Y_IN = 0;
+    private double HIVE_X_IN = 57.48;
+    private double HIVE_Y_IN = 70.47;
 
     // Declare the Pedro Pathing Follower
     private Follower follower;
@@ -32,8 +32,8 @@ public class TeleopAbsolute extends OpMode {
         utils.init(hardwareMap, "FALSE");
 
         utils.SetTurretAngle(0.5); //CENTER TURRET
-        utils.setGate(0); //closed
-        utils.setFlowerIntake(0);
+        utils.setGate(0.0); //closed
+        utils.setFlowerIntake(0.0);
     }
 
     @Override
@@ -64,13 +64,13 @@ public class TeleopAbsolute extends OpMode {
         follower.update();
         Pose currentPose = follower.pose();
 
-        forward = gamepad1.left_stick_y;
-        strafe  = gamepad1.left_stick_x;
-        rotate  = gamepad1.right_stick_x;
+        forward = -gamepad1.left_stick_y;
+        strafe  = -gamepad1.left_stick_x;
+        rotate  = -gamepad1.right_stick_x;
         speed   = 1.0; // full speed default
         int tagId = utils.getDetectedTagId();
 
-        if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
+        /*if (tagId == 34 || tagId == 35 || tagId == 36 || tagId == 37) {
             HIVE_X_IN = 58; // flower red: (58,83)
             HIVE_Y_IN = 83;
         } else if(tagId == 30 || tagId == 31 || tagId == 32 || tagId == 33) {
@@ -82,17 +82,17 @@ public class TeleopAbsolute extends OpMode {
         }else if(tagId == 38 || tagId == 39 || tagId == 40 || tagId == 41) {
             HIVE_X_IN = 83; // garden blue: (58,83)
             HIVE_Y_IN = 83;
-        }
+        }*/
 
-        utils.VisionTracking();
-        utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
+        //utils.VisionTracking();
+        //utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
 
         utils.drive(forward, strafe, rotate, speed);
 
         if (gamepad1.right_trigger > 0.1) {
             utils.SetIntake(0.7, 0.9);
             utils.setGate(0.5);//gate back position
-        } else if (!utils.HoldingFourPollen()) {
+        } else if (/*!utils.HoldingFourPollen()*/ gamepad1.left_bumper) {
             // Run intake when not holding 4 pollen
             utils.SetIntake(0.7, 0.5);
             utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
@@ -105,9 +105,11 @@ public class TeleopAbsolute extends OpMode {
         }
 
         if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) {
-            utils.setFlowerIntake(0.5); // down position for flower intake ramp
+            utils.setFlowerIntake(0.45); // down position for flower intake ramp
+            utils.SetIntake(0.7,0.5);
         } else {
             utils.setFlowerIntake(0.0);
+            utils.SetIntake(0,0);
         }
 
         if (gamepad1.a) {
@@ -115,8 +117,8 @@ public class TeleopAbsolute extends OpMode {
         }
 
         // 5. Telemetry updates
-        double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
-        telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
+        //double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
+        //telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
 
         telemetry.addData("Robot X", currentPose.x());
         telemetry.addData("Robot Y", currentPose.y());

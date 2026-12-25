@@ -7,7 +7,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
 
 @TeleOp
-@Disabled
 public class AFStuner extends OpMode {
     double forward, strafe, rotate, speed;
     double kP = 0.026;  // autotracking tune value
