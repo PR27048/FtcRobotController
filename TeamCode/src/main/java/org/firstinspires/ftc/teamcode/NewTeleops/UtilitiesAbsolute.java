@@ -312,12 +312,12 @@ public class UtilitiesAbsolute {
         double y = pose.getY(DistanceUnit.INCH);
         double dx = HiveX - x;
         double dy = HiveY - y;
-        double hd = -AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES)); //-
+        double hd = AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES)); //-
 
         double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx)); // dy,dx
 
         // flip the sign here if the turret turns the wrong way
-        double turretDeg = -AngleUnit.normalizeDegrees(hd-targetHeadingDeg); //-
+        double turretDeg = -AngleUnit.normalizeDegrees(targetHeadingDeg-hd); //-
 
         // servo range 0.2 to 1.0 = -135 to 225 degrees of turret
         if (turretDeg < -135.0) {

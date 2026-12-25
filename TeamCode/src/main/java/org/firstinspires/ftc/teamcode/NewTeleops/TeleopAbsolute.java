@@ -33,7 +33,7 @@ public class TeleopAbsolute extends OpMode {
 
         utils.SetTurretAngle(0.5); //CENTER TURRET
         utils.setGate(0.0); //closed
-        utils.setFlowerIntake(0.0);
+        utils.setFlowerIntake(0.0); // up pos
     }
 
     @Override
@@ -90,35 +90,34 @@ public class TeleopAbsolute extends OpMode {
         utils.drive(forward, strafe, rotate, speed);
 
         if (gamepad1.right_trigger > 0.1) {
-            utils.SetIntake(0.7, 0.9);
-            utils.setGate(0.5);//gate back position
-        } else if (/*!utils.HoldingFourPollen()*/ gamepad1.left_bumper) {
-            // Run intake when not holding 4 pollen
-            utils.SetIntake(0.7, 0.5);
-            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
-        } else {
-            utils.setGate(0.0);
-            // Turn off intake when holding 4 pollen and right trigger is not pressed
-            utils.SetIntake(0, 0);
-            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
-
-        }
-
-        if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) {
-            utils.setFlowerIntake(0.45); // down position for flower intake ramp
-            utils.SetIntake(0.7,0.5);
-        } else {
+            utils.SetIntake(0.7, 1.0);
+            utils.setGate(0.5); // gate back
             utils.setFlowerIntake(0.0);
-            utils.SetIntake(0,0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) {
+            utils.SetIntake(0.7, 0.5);
+            utils.setGate(0.0);
+            utils.setFlowerIntake(0.0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+        } else if (gamepad1.left_bumper) {
+            utils.SetIntake(0.7, 0.5);
+            utils.setGate(0.0);
+            utils.setFlowerIntake(0.45); // flower intake down
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        } else {
+            utils.SetIntake(0, 0);
+            utils.setGate(0.0);
+            utils.setFlowerIntake(0.0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
         }
 
         if (gamepad1.a) {
-            utils.setOdometryPose(0,0,0);
+            utils.setOdometryPose(0,141.5,0);
         }
 
         // 5. Telemetry updates
-        //double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
-        //telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
+        double[] reading = utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
+        telemetry.addData("Pose (X, Y, Heading)", "%.2f, %.2f, %.2f", reading[0], reading[1], reading[2]);
 
         telemetry.addData("Robot X", currentPose.x());
         telemetry.addData("Robot Y", currentPose.y());
