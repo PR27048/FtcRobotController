@@ -13,7 +13,6 @@ https://www.youtube.com/watch?v=aPNCpZzCTKg
  */
 
 @TeleOp
-@Disabled
 public class DoubleMotorPFTuner extends OpMode {
 
     public DcMotorEx FlyWheelMotor;
