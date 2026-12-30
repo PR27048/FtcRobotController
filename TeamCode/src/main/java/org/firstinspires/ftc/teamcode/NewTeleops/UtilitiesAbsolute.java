@@ -39,6 +39,12 @@ public class UtilitiesAbsolute {
     private ElapsedTime driveTimer = new ElapsedTime();
 
     private ElapsedTime DistanceTimer = new ElapsedTime();
+
+    private static final double TURRET_MAX_DEG_PER_SEC = 180.0; // lower = gentler
+    private final com.qualcomm.robotcore.util.ElapsedTime turretTimer =
+            new com.qualcomm.robotcore.util.ElapsedTime();
+    private double turretTargetDeg = 0.0;   // where we want to go
+    private double turretCommandDeg = 0.0;  // what the servos were last told (0 = 0.5)
     private boolean detection = false;
 
 
@@ -73,12 +79,12 @@ public class UtilitiesAbsolute {
         // blinkin.setPattern(RevBlinkinLedDriver.BlinkinPattern.RAINBOW_RAINBOW_PALETTE);
 
         PIDFCoefficients pidfCoefficients =
-                new PIDFCoefficients(83, 0, 0, 13.699);  // F 13.699 p: 83
+                new PIDFCoefficients(88, 0, 0, 13.4);
         Shooter1.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfCoefficients);
         Shooter2.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfCoefficients);
 
-        Shooter1.setDirection(DcMotor.Direction.REVERSE);
-        Shooter2.setDirection(DcMotor.Direction.REVERSE);
+        Shooter1.setDirection(DcMotor.Direction.FORWARD);
+        Shooter2.setDirection(DcMotor.Direction.FORWARD);
         //-----------------------------------------------------------
 
         Gate = hwMap.get(Servo.class, "Gate");
@@ -105,13 +111,14 @@ public class UtilitiesAbsolute {
         FrontRight.setDirection(DcMotor.Direction.REVERSE);
         BackRight.setDirection(DcMotor.Direction.REVERSE);
         FrontLeft.setDirection(DcMotor.Direction.REVERSE);
-        BackLeft.setDirection(DcMotor.Direction.FORWARD);
+        BackLeft.setDirection(DcMotor.Direction.REVERSE);
 
 
-        FrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        FrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        BackLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        BackRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        FrontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        FrontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        BackLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        BackRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
         Shooter1.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         Shooter2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -214,6 +221,10 @@ public class UtilitiesAbsolute {
         }
     }
 
+    public double TurretServoPosition() {
+        return TurretServo1.getPosition();
+    }
+
     public int getCurrentPipeline() {
         if (currentPipeline == 2) {
             return 2;
@@ -256,6 +267,21 @@ public class UtilitiesAbsolute {
     public void setGate(double pos) {
         Gate.setPosition(pos);
     }
+
+    public double GetDistance() {
+        Pose2D pose = pinpoint.getPosition();
+
+        double x1 = pose.getX(DistanceUnit.INCH);
+        double y1 = pose.getY(DistanceUnit.INCH);
+
+        double x2 = 57.21;
+        double y2 = 72;
+
+        return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+
+
 
     public void setFlowerIntake(double pos) {
         FlowerIntake.setPosition(pos);
@@ -300,6 +326,16 @@ public class UtilitiesAbsolute {
 
         }
     }
+
+    public double GetSpeed() {
+        pinpoint.update();
+
+        double vx = pinpoint.getVelX(DistanceUnit.INCH);
+        double vy = pinpoint.getVelY(DistanceUnit.INCH);
+
+        return Math.hypot(vx, vy);
+    }
+
     public double[] OdometryTracking(double HiveX, double HiveY) {
         if (pinpoint == null) {
             return new double[]{0.0, 0.0, 0.0, 0.0};
@@ -312,31 +348,40 @@ public class UtilitiesAbsolute {
         double y = pose.getY(DistanceUnit.INCH);
         double dx = HiveX - x;
         double dy = HiveY - y;
-        double hd = -AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES)); //-
+        double hd = AngleUnit.normalizeDegrees(pose.getHeading(AngleUnit.DEGREES));
 
-        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx)); // dy,dx
+        double targetHeadingDeg = Math.toDegrees(Math.atan2(dy, dx));
 
         // flip the sign here if the turret turns the wrong way
-        double turretDeg = -AngleUnit.normalizeDegrees(hd-targetHeadingDeg); //-
+        double turretDeg = AngleUnit.normalizeDegrees(targetHeadingDeg - hd);
 
         // servo range 0.2 to 1.0 = -135 to 225 degrees of turret
         if (turretDeg < -135.0) {
             turretDeg += 360.0;
         }
 
+        // Time since last loop, capped so a pause can't cause a big jump
+        double dt = Math.min(turretTimer.seconds(), 0.05);
+        turretTimer.reset();
+
         if (TurretServo1 != null && TurretServo2 != null) {
-            double currentDeg = (TurretServo1.getPosition() - 0.5) * 450.0;
-            double change = Math.abs(turretDeg - currentDeg);
+            double change = Math.abs(turretDeg - turretTargetDeg);
 
             // ignore noise, and don't spin all the way around for a slight overshoot
             if (change >= DEAD_ZONE_DEG && change <= 340.0) {
-                SetTurretAngle(0.5 + turretDeg / 450.0);
+                turretTargetDeg = turretDeg;
             }
+
+            // Slew rate limit: take a small step toward the target each loop
+            double maxStep = TURRET_MAX_DEG_PER_SEC * dt;
+            double step = Math.max(-maxStep, Math.min(maxStep, turretTargetDeg - turretCommandDeg));
+            turretCommandDeg += step;
+
+            SetTurretAngle(0.5 + turretCommandDeg / 450.0);
         }
 
         return new double[]{x, y, hd, turretDeg};
     }
-
     public void setOdometryPose(double xInches, double yInches, double headingDegrees) {
         if (pinpoint == null) {
             return;

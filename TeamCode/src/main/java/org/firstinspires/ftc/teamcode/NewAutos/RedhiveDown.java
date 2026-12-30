@@ -11,68 +11,69 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.NewAutos.AutoUtils;
+import org.firstinspires.ftc.teamcode.NewTeleops.UtilitiesAbsolute;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 @Autonomous(name = "Red Hive Down", group = "Autos")
 public class RedhiveDown extends OpMode {
-    AutoUtils utils = new AutoUtils();
+    UtilitiesAbsolute utils = new UtilitiesAbsolute();
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // Traditional Hive Down Paths
     private final Pose start = poseFactory.of(59.9, 133.5, 270);
 
-    private final Pose InitialMove = poseFactory.of(59.8691, 130.52, 90);
+    // One smooth curve: down, around, then straight up into "end"
+    private final Pose curve1 = poseFactory.of(59.9, 114.0, 270); // pulls the path straight down first
+    private final Pose curve2 = poseFactory.of(45.6, 114.0, 90);  // makes it finish straight up
+    private final Pose end    = poseFactory.of(45.6, 115.33, 270);
 
-    // Poses (from pen tool)
-    private final Pose t1  = poseFactory.of(59.70,  126.83, 90);
-    private final Pose t2  = poseFactory.of(59.14,  123.53, 90);
-    private final Pose t3  = poseFactory.of(57.41,  121.53, 90);
-    private final Pose t4  = poseFactory.of(54.89,  119.46, 90);
-    private final Pose t5  = poseFactory.of(52.14,  117.73, 90);
-    private final Pose t6  = poseFactory.of(48.56,  117.46, 90);
-    private final Pose t7  = poseFactory.of(45.70,  118.29, 90);
-    private final Pose end = poseFactory.of(45.60,  121.33, 90);
+    private final Pose CollectFlower = poseFactory.of(45.6, 125.52, 90);
 
-    private final Pose[] penPoints = {t1, t2, t3, t4, t5, t6, t7, end};
+    private final Pose Park = poseFactory.of(10, 117, 90);
 
-    private final Pose CollectFlower = poseFactory.of(59.8691, 130.52, 90);
-
-    private final Pose Park = poseFactory.of(9.86, 119.84, 90);
+    // Same spot as "end", turned around to face 90
+    private final Pose turned = poseFactory.of(45.6, 122.33, 90);
 
     //SPECIAL CASES
 
     //Go to the other side and tip the hive
-    private final Pose HiveUpShot = poseFactory.of(59.9, 36, 90);
+    private final Pose HiveUpShot = poseFactory.of(59.9, 12, 90);
 
     private final Pose MiddleZone = poseFactory.of(59.42, 121.05, 90);
 
     //
 
-    // How long to wait for utils.HiveUp() before running the special case
-    private static final double HIVE_WAIT_SECONDS = 12.0;
+    // Waits (seconds)
+    private static final double HIVE_WAIT_SECONDS = 5.0;  // wait after the turn, then check the tag
+    private static final double HIVE_SHOT_DELAY   = 5.0;  // wait at HiveUpShot
+
+    private static final double COLLECT_DELAY     = 4.0;  // wait at CollectFlower
 
     // Safety timeouts (seconds) - tune these on the field
-    private static final double INITIAL_TIMEOUT       = 1.0;
+    private double HIVE_X_IN = 57.21;
+    private double HIVE_Y_IN = 72;
     private static final double PEN_TIMEOUT           = 5.0;
+    private static final double TURN_TIMEOUT          = 2.0;
     private static final double COLLECT_TIMEOUT       = 3.0;
-    private static final double PARK_TIMEOUT          = 3.5;
-    private static final double TO_MIDDLE_TIMEOUT     = 2.0;
-    private static final double CROSS_FIELD_TIMEOUT   = 4.0;
+    private static final double PARK_TIMEOUT          = 6.0;
+    private static final double TO_MIDDLE_TIMEOUT     = 4.0;
+    private static final double CROSS_FIELD_TIMEOUT   = 6.0;
 
     private enum State {
+        PEN_PATH,
+        TURN_AROUND,
         WAIT_FOR_HIVE,
 
-        // Traditional Hive Down
-        INITIAL_MOVE,
-        PEN_PATH,
+        // Tag seen: traditional route
         COLLECT_FLOWER,
+        COLLECT_WAIT,
 
-        // Special case
+        // Tag not seen: special case
         TO_MIDDLE,
         TO_HIVE_SHOT,
+        HIVE_SHOT_WAIT,
         BACK_TO_MIDDLE,
 
         // Shared by both routes
@@ -84,10 +85,10 @@ public class RedhiveDown extends OpMode {
     private Follower follower;
 
     // Timers & state
-    private final ElapsedTime waitTimer = new ElapsedTime();
     private final ElapsedTime pathTimer = new ElapsedTime();
+    private final ElapsedTime waitTimer = new ElapsedTime();
     private double pathTimeout = 0;
-    private State state = State.WAIT_FOR_HIVE;
+    private State state = State.PEN_PATH;
 
     // Bulk caching
     private List<LynxModule> allHubs;
@@ -99,17 +100,9 @@ public class RedhiveDown extends OpMode {
         return Paths.line(from, to).linear(from, to);
     }
 
-    // InitialMove -> t1 -> ... -> end, passing through every pen point
+    // Hold 270 on the curve, then turn in place at the end
     private Path penPath() {
-        Path[] segments = new Path[penPoints.length];
-        Pose previous = InitialMove;
-
-        for (int i = 0; i < penPoints.length; i++) {
-            segments[i] = turningLine(previous, penPoints[i]);
-            previous = penPoints[i];
-        }
-
-        return Paths.path(segments);
+        return Paths.curve(start, curve1, curve2, end).constant(Math.toRadians(270));
     }
 
     // ---------- Helper methods ----------
@@ -121,14 +114,30 @@ public class RedhiveDown extends OpMode {
         pathTimer.reset();
     }
 
+    private void startWait(State newState) {
+        state = newState;
+        waitTimer.reset();
+    }
+
     private boolean pathDone() {
         return !follower.isBusy() || pathTimer.seconds() >= pathTimeout;
     }
 
+    // True once the heading is within 3 degrees of the target
+    private boolean facing(Pose target) {
+        double error = Math.IEEEremainder(target.heading() - follower.pose().heading(), 2 * Math.PI);
+        return Math.abs(error) < Math.toRadians(3);
+    }
+
     @Override
     public void init() {
+        utils.init(hardwareMap, "FALSE");
+
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
+        utils.SetTurretAngle(0.5);
+        utils.setGate(0.0); //closed
+        utils.setFlowerIntake(0.0); // up pos
 
         // Keep drive motors in RUN_WITHOUT_ENCODER and FLOAT to match Pedro tuning
         for (String name : new String[]{"front_left", "front_right", "back_left", "back_right"}) {
@@ -146,8 +155,11 @@ public class RedhiveDown extends OpMode {
 
     @Override
     public void start() {
-        state = State.WAIT_FOR_HIVE;
-        waitTimer.reset();
+        followPath(State.PEN_PATH, penPath(), PEN_TIMEOUT);
+        utils.SetTurretAngle(0.5);
+        utils.setOdometryPose(59.9,133.5,270);
+
+
     }
 
     @Override
@@ -158,33 +170,44 @@ public class RedhiveDown extends OpMode {
         }
 
         follower.update();
+        utils.OdometryTracking(HIVE_X_IN,HIVE_Y_IN);
 
         switch (state) {
+            case PEN_PATH:
+                if (pathDone()) {
+                    // turn where the robot is now, instead of driving to a set point
+                    follower.hold(poseFactory.of(follower.pose().x(), follower.pose().y(), 90));
+                    startWait(State.TURN_AROUND);
+                    utils.setFlowerIntake(0.45);
+                }
+                break;
+
+            case TURN_AROUND:
+                if (facing(turned) || waitTimer.seconds() >= TURN_TIMEOUT) {
+                    startWait(State.WAIT_FOR_HIVE); // tag decision happens facing 90
+                }
+                break;
+
             case WAIT_FOR_HIVE:
-                // The choice is made once; we never come back to this state
-                if (utils.HiveUp()) {
-                    followPath(State.INITIAL_MOVE, turningLine(start, InitialMove), INITIAL_TIMEOUT);
-                } else if (waitTimer.seconds() >= HIVE_WAIT_SECONDS) {
-                    followPath(State.TO_MIDDLE, turningLine(start, MiddleZone), TO_MIDDLE_TIMEOUT);
+                if (waitTimer.seconds() >= HIVE_WAIT_SECONDS) {
+                    if (utils.HiveUp()) {
+                        // flower intake here
+                        followPath(State.COLLECT_FLOWER, turningLine(turned, CollectFlower), COLLECT_TIMEOUT);
+                    } else {
+                        followPath(State.TO_MIDDLE, turningLine(turned, MiddleZone), TO_MIDDLE_TIMEOUT);
+                    }
                 }
                 break;
 
             // ---------- Traditional Hive Down ----------
-            case INITIAL_MOVE:
-                if (pathDone()) {
-                    followPath(State.PEN_PATH, penPath(), PEN_TIMEOUT);
-                }
-                break;
-
-            case PEN_PATH:
-                if (pathDone()) {
-                    followPath(State.COLLECT_FLOWER, turningLine(end, CollectFlower), COLLECT_TIMEOUT);
-                }
-                break;
-
             case COLLECT_FLOWER:
                 if (pathDone()) {
-                    //flowerrrrrr intake
+                    startWait(State.COLLECT_WAIT); // timer starts on arrival
+                }
+                break;
+
+            case COLLECT_WAIT:
+                if (waitTimer.seconds() >= COLLECT_DELAY) {
                     followPath(State.PARK, turningLine(CollectFlower, Park), PARK_TIMEOUT);
                 }
                 break;
@@ -192,13 +215,20 @@ public class RedhiveDown extends OpMode {
             // ---------- Special case ----------
             case TO_MIDDLE:
                 if (pathDone()) {
+                    utils.setFlowerIntake(0.0);
                     followPath(State.TO_HIVE_SHOT, turningLine(MiddleZone, HiveUpShot), CROSS_FIELD_TIMEOUT);
                 }
                 break;
 
             case TO_HIVE_SHOT:
                 if (pathDone()) {
-                    //do da hive tip here and wait for finish
+                    //do da hive tip here
+                    startWait(State.HIVE_SHOT_WAIT);
+                }
+                break;
+
+            case HIVE_SHOT_WAIT:
+                if (waitTimer.seconds() >= HIVE_SHOT_DELAY) {
                     followPath(State.BACK_TO_MIDDLE, turningLine(HiveUpShot, MiddleZone), CROSS_FIELD_TIMEOUT);
                 }
                 break;
@@ -211,19 +241,23 @@ public class RedhiveDown extends OpMode {
 
             // ---------- Shared ----------
             case PARK:
+                utils.setFlowerIntake(0.0);
+
                 if (pathDone()) {
                     state = State.DONE;
                 }
                 break;
 
             case DONE:
+                requestOpModeStop(); // stops the motors so it can't keep pushing
                 break;
         }
 
         telemetry.addData("State", state);
-        telemetry.addData("Hive wait", waitTimer.seconds());
+        telemetry.addData("Wait timer", waitTimer.seconds());
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
+        telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
         telemetry.addData("Runtime", getRuntime());
         telemetry.update();
     }

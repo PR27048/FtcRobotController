@@ -1,10 +1,15 @@
 package org.firstinspires.ftc.teamcode.TuningPrograms;
 
+import com.pedropathing.follower.Follower;
+import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.NewTeleops.UtilitiesAbsolute;
 import org.firstinspires.ftc.teamcode.TeleopsOLD.Utilities;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
 
 @TeleOp
 public class AFStuner extends OpMode {
@@ -23,16 +28,21 @@ public class AFStuner extends OpMode {
 
     private boolean initprevup = false;
     private boolean initprevdown = false;
+    private Follower follower;
 
     private double lastDisplayedDistance = 0.0;
     private final double DEADBAND_THRESHOLD = 0.4;
 
-    Utilities utils = new Utilities();
+    UtilitiesAbsolute utils = new UtilitiesAbsolute();
 
     @Override
     public void init() {
         utils.init(hardwareMap, "FALSE");
-        utils.SetGate(0.035);
+        follower = Constants.create(hardwareMap);
+        utils.SetTurretAngle(0.5); //CENTER TURRET
+        utils.setGate(0.2); //closed
+        utils.setFlowerIntake(0.0); // up pos
+        //utils.SetGate(0.035);
     }
 
     @Override
@@ -58,6 +68,11 @@ public class AFStuner extends OpMode {
         utils.updatePipelineMenu(upPressed, downPressed);
     }
 
+    public void start() {
+        follower.update();
+
+    }
+
     @Override
     public void loop() {
         forward = gamepad1.left_stick_y;
@@ -66,39 +81,8 @@ public class AFStuner extends OpMode {
         speed   = 1.0; // full speed default
         utils.SetShooterVelocity(Velocity); // Turret ON
 
-        if (gamepad1.left_bumper) {
-            utils.SetSweep(0.7);
-        } else {
-            utils.SetSweep(0.0);
-        }
+        utils.OdometryTracking(58,83);
 
-        if (gamepad1.left_trigger > 0.1) { // intake
-            utils.Setintake(0.7, 0.36);
-        } else if (gamepad1.right_bumper) {
-            utils.Setintake(-0.7, -0.7);
-        } else if (gamepad1.right_trigger > 0.1) { // outtake / auto-align
-            utils.SetGate(0.69);
-
-            if (utils.SlingerUp()) {
-                utils.Setintake(0.7, TransferSpeed);
-                utils.SetFeeder(1.0);
-            } else {
-                utils.Setintake(0.0, 0.0);
-                utils.SetFeeder(0.0);
-            }
-
-            if (utils.TX() == 0) { // Completely off
-                rotate = gamepad1.right_stick_x * 2.25; // 60 * kP
-            } else {
-                rotate = utils.TX() * kP; // In sight
-            }
-            rotate = Math.max(-0.4, Math.min(0.4, rotate)); // turn
-
-        } else {
-            utils.Setintake(0.0, 0.0);
-            utils.SetFeeder(0.0);
-            utils.SetGate(0.035);
-        }
 
         utils.drive(forward, strafe, rotate, speed);
 
@@ -114,39 +98,59 @@ public class AFStuner extends OpMode {
             Velocity -= stepSizes[stepIndex];
             utils.SetShooterVelocity(Velocity);
         }
-        if (gamepad1.dpad_right && !prevDpadRight) {
-            TransferSpeed += stepSizes[stepIndex];
+
+
+
+        if (gamepad1.right_trigger > 0.1) {
+            utils.SetIntake(0.9, 1.0);
+            utils.setGate(0.4); // gate back
+            utils.setFlowerIntake(0.0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        } else if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1) {
+            utils.SetIntake(0.9, 0.5);
+            utils.setGate(0.2);
+            utils.setFlowerIntake(0.0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.RED);
+        } else if (gamepad1.left_bumper) {
+            utils.SetIntake(0.7, 0.5);
+            utils.setGate(0.2);
+            utils.setFlowerIntake(0.45); // flower intake down
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        } else if (gamepad1.right_bumper) {
+            utils.SetIntake(-0.5,-0.5);
         }
-        if (gamepad1.dpad_left && !prevDpadLeft) {
-            TransferSpeed -= stepSizes[stepIndex];
+        else {
+            utils.SetIntake(0, 0);
+            utils.setGate(0.2);
+            utils.setFlowerIntake(0.0);
+            utils.setBlinkinPattern(RevBlinkinLedDriver.BlinkinPattern.GREEN);
+        }
+
+        if (gamepad1.a) { //relocalization
+            utils.setOdometryPose(0,141.5,0);
         }
 
         // Clamp TransferSpeed between -1.0 and 1.0 to protect the motor
-        TransferSpeed = Math.max(-1.0, Math.min(1.0, TransferSpeed));
+       // TransferSpeed = Math.max(-1.0, Math.min(1.0, TransferSpeed));
 
         prevDpadUp = gamepad1.dpad_up;
         prevDpadDown = gamepad1.dpad_down;
         prevDpadLeft = gamepad1.dpad_left;
         prevDpadRight = gamepad1.dpad_right;
 
-        // Telemetry updates
-        double currentDistance = utils.GetDistance();
 
-        if (Math.abs(currentDistance - lastDisplayedDistance) >= DEADBAND_THRESHOLD) {
-            lastDisplayedDistance = currentDistance;
-        }
 
-        telemetry.addData("Distance(X):", "%.2f", lastDisplayedDistance);
+
+        telemetry.addData("Distance(X):", "%.2f", utils.GetDistance());
         telemetry.addData("Velocity(Y):", Velocity);
         telemetry.addData("Actual Velocity(Y):", utils.getTurretVelocity());
-        telemetry.addData("Transfer Speed: ", TransferSpeed);
+        //telemetry.addData("Transfer Speed: ", TransferSpeed);
         telemetry.addData("Stepsize:", stepSizes[stepIndex]);
         telemetry.update();
     }
 
     @Override
     public void stop() {
-        utils.Setintake(0, 0);
-        utils.SetFeeder(0);
+
     }
 }
