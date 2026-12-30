@@ -9,11 +9,13 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.NewTeleops.UtilitiesAbsolute;
 
+@Autonomous
 public class LaPhoenixFullAuto extends OpMode {
 
     private UtilitiesAbsolute utils = new UtilitiesAbsolute();
@@ -51,7 +53,7 @@ public class LaPhoenixFullAuto extends OpMode {
     private final Pose point14Start = poseFactory.of(21.75, 47, 180);
     private final Pose point14 = poseFactory.of(58, 9, 270);
     private final Pose point15Start = poseFactory.of(58, 9, 270);
-    private final Pose point15 = poseFactory.of(12.4824, 94.8267, 270);
+    private final Pose point15 = poseFactory.of(10.2129, 95.2214, 270);
     private final Pose point15Control1 = poseFactory.of(19.2363, 27.6267, 0);
 
     private Follower follower;
@@ -149,6 +151,15 @@ public class LaPhoenixFullAuto extends OpMode {
         fourthPath = path4();
         fifthPath = path5();
         sixthPath = path6();
+        seventhPath = path7();
+        eighthPath = path8();
+        ninthPath = path9();
+        tenthPath = path10();
+        eleventhPath = path11();
+        twelfthPath = path12();
+        thirteenthPath = path13();
+        fourteenthPath = path14();
+        fifteenthPath = path15();
     }
 
     @Override

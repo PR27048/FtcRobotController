@@ -7,11 +7,13 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.NewTeleops.UtilitiesAbsolute;
 
+@Autonomous
 public class LaPhoenixLeavePark extends OpMode {
 
     private UtilitiesAbsolute utils = new UtilitiesAbsolute();
@@ -19,8 +21,8 @@ public class LaPhoenixLeavePark extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(13.5697, 134.8961, 90);
-    private final Pose path1 = poseFactory.of(12.9777, 106.6513, 180);
+    private final Pose start = poseFactory.of(13.5697, 134.8961, 270);
+    private final Pose path1 = poseFactory.of(10.2129, 95.2214, 270);
 
     private int pathState = 0;
 
